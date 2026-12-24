@@ -6,7 +6,7 @@ These examples stay inactive until you copy a workflow into `.github/workflows/`
 
 From the repository root, run `python3 -IB .ai-os/recipes/decisions.py`. In a disposable copy, add a decision under `.ai-os/knowledge/decisions/`. The check should fail until you link the new file from the index with a link such as `[Decision](decisions/0001-title.md)`.
 
-The checker compares ordinary inline links with file names in that directory and requires the Decisions, Backlog and Maintenance headings. Use flat, simple filenames and keep link examples out of the index. It does not interpret Markdown, validate anchors or decide if the text still matches the code.
+The checker compares literal inline link text with files immediately under `.ai-os/knowledge/decisions/` and requires the Decisions, Backlog and Maintenance headings. Use simple filenames with the lowercase `.md` extension. Subfolders and other extensions are outside this check. The checker treats matching text inside code, comments and image references as links, so keep those examples out of the index. It cannot check anchors or tell whether the text still matches the code.
 
 ## Prove a regression test can fail
 
