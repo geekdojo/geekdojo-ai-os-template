@@ -7,14 +7,14 @@ import sys
 def check(index, files):
     for title in ("Decisions", "Backlog", "Maintenance"):
         if f"## {title}" not in index.splitlines():
-            raise ValueError(f"Restore the {title} heading in knowledge/index.md")
+            raise ValueError(f"Restore the {title} heading in knowledge/index.md.")
     if "template.md" not in files:
-        raise ValueError("Missing decisions/template.md")
+        raise ValueError("Missing decisions/template.md.")
     # A deliberately narrow convention, not a general Markdown parser.
     linked = set(re.findall(r"\[[^\]\n]+\]\(decisions/([^()#\n]+\.md)(?:#[^()\n]*)?\)", index))
     if linked != files:
         raise ValueError(f"Broken decision links {sorted(linked-files)!r}, "
-                         f"unlisted decisions {sorted(files-linked)!r}")
+                         f"unlisted decisions {sorted(files-linked)!r}.")
 
 
 if __name__ == "__main__":
@@ -27,7 +27,7 @@ if __name__ == "__main__":
         files = set()
         for doc in docs.glob("*.md"):
             if doc.is_symlink() or not doc.is_file() or not doc.read_text(encoding="utf-8").strip():
-                raise ValueError(f"Invalid or empty decision file {doc.name!r}")
+                raise ValueError(f"Invalid or empty decision file {doc.name!r}.")
             files.add(doc.name)
         check(index.read_text(encoding="utf-8"), files)
     except (ValueError, OSError) as exc:
