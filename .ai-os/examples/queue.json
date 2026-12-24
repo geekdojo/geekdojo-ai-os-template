@@ -1,0 +1,26 @@
+{
+  "capacity": 2,
+  "items": [
+    {
+      "id": "export",
+      "state": "queued",
+      "needs": [],
+      "paths": ["src/export", "tests/export"],
+      "resources": ["contract:expense-csv"]
+    },
+    {
+      "id": "empty-list",
+      "state": "queued",
+      "needs": [],
+      "paths": ["src/views/expenses", "tests/views/expenses"],
+      "resources": []
+    },
+    {
+      "id": "round-trip",
+      "state": "queued",
+      "needs": ["export"],
+      "paths": ["tests/import"],
+      "resources": ["contract:expense-csv"]
+    }
+  ]
+}
