@@ -37,3 +37,4 @@ After setup, require `python3 .ai-os/verify.py --project` locally and in CI. Hav
 - [Project rules](.ai-os/rules.md), [knowledge and backlog](.ai-os/knowledge/index.md) and [decision record](.ai-os/knowledge/decisions/template.md)
 - [Work brief](.ai-os/templates/work.md), [test evidence and handoff](.ai-os/templates/record.md) and [fresh reviewer brief](.ai-os/templates/review.md)
 - [Dependency scheduling](.ai-os/scheduling.md), [GitHub checks](.ai-os/checks.md) and [read-only CI workflow](.github/workflows/ai-os.yml)
+- [Optional CI examples](.ai-os/recipes/README.md) for checking the decision index and proving a regression test can catch a known failure
