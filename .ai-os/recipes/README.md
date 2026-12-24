@@ -16,12 +16,17 @@ For your application, replace the exercise with a fixed, reviewed fixture, one c
 
 ## Enable one check
 
-Review the script and workflow first. Copy only the matching `.yml.example` file to a new `.github/workflows/` path, dropping `.example`. For example, from the root on a new branch run the following with an unused destination. Choose the example you want.
+Review the script and workflow first. Copy only the matching `.yml.example` file to a new `.github/workflows/` path, dropping `.example`. Use a new branch and an unused destination. For the decision index, run the following from the root.
 
 ```sh
 mkdir -p .github/workflows
 cp -n .ai-os/recipes/decisions.yml.example .github/workflows/decisions.yml
-# Or try the disposable export example.
+```
+
+For the export exercise, use this command instead.
+
+```sh
+mkdir -p .github/workflows
 cp -n .ai-os/recipes/regression.yml.example .github/workflows/regression.yml
 ```
 

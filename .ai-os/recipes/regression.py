@@ -17,19 +17,28 @@ PASS = "PASS. All four expenses read back as the original three fields.\n"
 
 
 def check(broken, fixed):
-    if (broken.returncode != 1 or broken.stderr != FAIL
-            or broken.stdout.splitlines()[:2] != [",".join(row) for row in EXPECTED[:2]]):
+    if (broken.returncode != 1 or broken.stderr != FAIL.encode("utf-8")
+            or broken.stdout != "".join(",".join(r) + "\n" for r in EXPECTED).encode("utf-8")):
         raise ValueError("The broken exporter must fail on the split merchant field.")
-    if fixed.returncode != 0 or fixed.stderr or not fixed.stdout.endswith(PASS):
+    if fixed.returncode != 0 or fixed.stderr or not fixed.stdout.endswith(PASS.encode("utf-8")):
         raise ValueError("Missing successful run of the corrected exporter.")
-    rows = csv.reader(io.StringIO(fixed.stdout.removesuffix(PASS)), strict=True)
+    text = fixed.stdout.decode("utf-8").removesuffix(PASS)
+    rows = csv.reader(io.StringIO(text, newline=""), strict=True)
     if list(rows) != EXPECTED:
         raise ValueError("The corrected export lost or changed a value.")
 
 
 def run(*args):
-    return subprocess.run([sys.executable, "-IB", EXAMPLE, *args],
-                          timeout=10, capture_output=True, text=True)
+    # Keep record terminators and newlines in quoted fields distinct, even on Windows.
+    driver = """
+import runpy
+import sys
+for stream in (sys.stdout, sys.stderr):
+    stream.reconfigure(encoding="utf-8", newline="")
+runpy.run_path(".ai-os/examples/expense.py", run_name="__main__")
+"""
+    return subprocess.run([sys.executable, "-IB", "-c", driver, *args],
+                          timeout=10, capture_output=True)
 
 
 if __name__ == "__main__":
