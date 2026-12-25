@@ -1,36 +1,38 @@
-# Project context
+# The project brain
 
-Replace the prompts below during setup. Link to canonical project documents wherever possible. Keep this index short enough to read at the start of a new session.
+This repository holds the context and process shared by your products. Keep application code and tests in their own repositories.
 
-| Question | Record here |
-| --- | --- |
-| What should a user be able to do? | Product boundary, intended users and key user journeys |
-| Where does a request go? | Entry points, package ownership, data flow, external contracts |
-| Which constraints matter? | Standards, trust boundaries, sensitive data, compatibility and approved exceptions |
-| How is the result proved? | Runtime setup, required test commands, expected job names and providers, integration environment and rollback |
-| Where is work tracked? | Board or tracker, default branch, evidence location, decision owner and release owner |
+For the first setup, run `os-setup`. Replace each marked prompt in your working pages with an agreed answer or an explicit open question. Keep the original copy templates. Run `python3 .ai-os/verify.py --brain` from the AI OS root to check the structure. Then open a fresh session and try the steps below.
+
+## Start a session
+
+1. Read the [working rules](../rules.md) and [engineering principles](engineering-principles.md). Check for [approved exceptions](standard-exceptions.md) that apply to this change.
+2. Follow the [program and product tree](programs.md) to the product brief. Find the user outcome, product constraints, relevant decisions and repository map.
+3. Check the live issue in its tracker. Match the target to the application checkout, its default branch and its own instructions. If two repositories could be the target, ask before editing.
+
+Before proposing work, name the customer, the rule that matters, the repository that will change and any decision that still needs an owner.
 
 ## Decisions
 
-Create a dated, numbered page from the [decision template](decisions/template.md) when a choice changes behavior, compatibility, cost or risk. Link it here and from the relevant issue. Preserve old reasoning. Mark a reversed decision superseded and link both ways. For example, a purchase on December 31 can post on January 2. Choosing the purchase date for monthly exports belongs here with its rationale and boundary tests.
+Copy the [decision template](decisions/template.md) to a numbered file such as `decisions/0001-view-ownership.md`. Enter the owner and date (YYYY-MM-DD). Link each record here using a relative path beginning with `decisions/` and from its product brief using `../decisions/`. Preserve the reasoning when a choice changes. Mark the earlier record superseded and link the two both ways.
 
 ## Backlog
 
-Use [one work brief](../templates/work.md) per tracked item. Keep state in exactly one tracker. GitHub Issues and an optional board work, as does a private local queue. Order by priority and record only genuine dependencies. Use epic → feature → issue. A spike ends with evidence for a decision. An open design question needs a ticket only when it blocks real work.
+Use the [work brief](../templates/work.md) with `create-story`, `create-feature` or `create-epic`. Review the proposed issue and its destination before authorizing that one filing. Keep current ownership, priority and state in the product's tracker. A board can show that same work. Keep the reason for it here.
 
-| State | Minimum evidence |
+| State | Evidence needed |
 | --- | --- |
-| Backlog | Agreed outcome and criteria |
-| In progress | Named owner, worktree and reserved scope |
-| Blocked | Specific prerequisite or decision, owner and release condition |
-| Built | Confirmed integration commit |
-| Validated | Recorded proof of the intended behavior in the target environment |
+| Backlog | Agreed outcome and acceptance cases |
+| In progress | Named owner, application worktree and reserved scope |
+| Blocked | Prerequisite, owner and evidence that would unblock it |
+| Built | Confirmed integration commit in the target repository |
+| Validated | Behavior demonstrated in the target environment |
 | Accepted | Explicit human sign-off |
-| Shipped | Verified availability in the intended release |
-| Dropped | Human decision and reason |
+| Shipped | Confirmed availability in the intended release |
+| Dropped | Owner's decision and reason |
 
-Closing an issue is separate from this progression. Use plain references such as `Refs OWNER/REPO#42`. Check the repository's auto-close settings on every new copy. Human owners close deliberately.
+These are working definitions. You can start with ordinary GitHub Issues. Closing an issue and accepting a feature are separate decisions.
 
 ## Maintenance
 
-For each change, compare the design and run instructions with the merged behavior. Correct drift and link the evidence. Periodically ask a fresh session to plan a task with the docs alone. Turn repeated missing facts into short, verified guidance. Keep raw or sensitive evidence in an approved private location. Check links and run verification on edits.
+Compare the design and run instructions with the integrated product. Correct stale guidance. Periodically give a fresh session just this index and an issue, then check whether it can find the right product, constraint and test. Keep sensitive evidence in its approved private location.

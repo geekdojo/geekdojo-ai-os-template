@@ -1,6 +1,6 @@
 # Optional CI checks
 
-These examples stay inactive until you copy a workflow into `.github/workflows/`. Keep the scripts in `.ai-os/recipes/`. For an existing project, copy this folder from the trusted starter separately. The standard installer skips it.
+These examples stay inactive until you copy a workflow into `.github/workflows/`. Keep the scripts in `.ai-os/recipes/`.
 
 ## Check the decision index
 
@@ -12,7 +12,7 @@ The checker compares literal inline link text with files immediately under `.ai-
 
 Run `python3 -IB .ai-os/recipes/regression.py`. The broken export must split the merchant and fail for that reason. The corrected export must pass, and the checker parses all four records independently. A crash, a skipped test or a passing message with changed data fails the job.
 
-For your application, replace the exercise with a fixed, reviewed fixture, one controlled fault, its exact failure and a successful control. Keep both paths isolated from production. The CSV example verifies the exercise alone.
+For a similar check in your separate application repository, start with a fixed, reviewed fixture, one controlled fault, its exact failure and a successful control. Keep both paths isolated from production. The CSV example verifies the exercise alone.
 
 ## Enable one check
 

@@ -1,7 +1,5 @@
-"""Offline installation, verification and example tests using isolated working trees."""
+"""Offline checks for the shared plugin and a separately configured brain."""
 
-from contextlib import redirect_stdout
-from io import StringIO
 import json
 from pathlib import Path
 import shutil
@@ -9,13 +7,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import install
 import verify
-
-STARTER = '{"profile":"starter","commands":[]}'
 
 
 class BundleTests(unittest.TestCase):
@@ -23,116 +17,193 @@ class BundleTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve()
-        self.target = self.root / "expenses"
-        subprocess.run(["git", "init", "-q", str(self.target)], check=True)
+        self.plugin = self.root / "plugins/geekdojo-ai-os"
+        self.brain = self.root / ".ai-os/knowledge"
 
-    def source(self):
-        # Exercise the installer even in an adopted project that has no supplied CI.
-        root = self.root / "source"
-        for name in install.REQUIRED:
-            dest = root / name
-            dest.parent.mkdir(exist_ok=True, parents=True)
-            shutil.copyfile(install.ROOT / name, dest)
-        for name in (*install.ROUTERS, install.WORKFLOW, "LICENSE"):
-            dest = root / name
-            dest.parent.mkdir(exist_ok=True, parents=True)
-            dest.write_text("fixture", encoding="utf-8")
-        (root / install.CONFIG).write_text(STARTER, encoding="utf-8")
-        (root / "personal.txt").write_text("never copy this", encoding="utf-8")
-        return root
+    def bundle(self):
+        for name in verify.REQUIRED:
+            dest = self.root / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(verify.ROOT / name, dest)
+        for host, (name, _) in verify.CATALOGS.items():
+            for path in (self.root / name, self.plugin / f".{host}-plugin/plugin.json"):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(verify.ROOT / path.relative_to(self.root), path)
+        for skill in verify.SKILLS:
+            path = self.plugin / "skills" / skill / "SKILL.md"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(f"---\nname: {skill}\ndescription: Test\n---\nRun a test.\n", encoding="utf-8")
 
-    def invoke(self, source, *args):
-        argv = ["install.py", str(self.target), *args]
-        with patch.object(install, "ROOT", source), patch.object(sys, "argv", argv):
-            with redirect_stdout(StringIO()) as out:
-                install.main()
-            return out.getvalue()
+    def configure(self):
+        docs = {
+            "index.md": (
+                "[Tree](programs.md) [Rules](engineering-principles.md)\n"
+                "## Decisions\n[Blank](decisions/template.md) [Copy](decisions/0001-copy.md)\n"
+                "## Backlog\n## Maintenance\n"
+            ),
+            "decisions/template.md": "# Decision {{FILL}}",
+            "decisions/0001-copy.md": "- **Date** 2026-12-25\nSave a copy to protect the original.",
+            "engineering-principles.md": "### TEST-01 Compare exact values\nReopen both views.",
+            "programs.md": "[Delivery](programs/delivery.md) [Dispatch](products/dispatch.md)",
+            "programs/delivery.md": "Help [dispatchers](../products/dispatch.md) cover shifts.",
+            "products/dispatch.md": (
+                "[Delivery](../programs/delivery.md) [Copy](../decisions/0001-copy.md)\n"
+                "Tracker sample/brain, application sample/dispatch.\n"
+            ),
+        }
+        for name, text in docs.items():
+            path = self.brain / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
 
-    def test_preview_apply_and_repeat_preserve_project(self):
-        root = self.source()
-        existing = ["AGENTS.md", "CLAUDE.md", "README.md", "LICENSE", ".gitignore"]
-        for name in existing:
-            (self.target / name).write_bytes(b"mine")
-        self.invoke(root)
-        self.assertFalse((self.target / ".ai-os").exists())
-        self.invoke(root, "--apply")
-        self.assertFalse((self.target / install.WORKFLOW).exists())
-        self.assertFalse((self.target / "personal.txt").exists())
-        self.assertEqual((self.target / ".ai-os/LICENSE").read_bytes(), (root / "LICENSE").read_bytes())
-        for name in existing:
-            self.assertEqual((self.target / name).read_bytes(), b"mine")
-        verify.check_bundle(self.target)
-        config = self.target / install.CONFIG
-        self.assertEqual(json.loads(config.read_bytes()), {"profile": "project", "commands": []})
-        config.write_bytes(b"customized")
-        self.assertIn("Created 0 files", self.invoke(root, "--apply"))
-        self.assertEqual(config.read_bytes(), b"customized")
-        self.invoke(root, "--apply", "--with-ci")
-        self.assertEqual((self.target / install.WORKFLOW).read_bytes(), b"fixture")
+        (self.root / ".ai-os/boards.json").write_text('{"boards":[]}', encoding="utf-8")
 
-    def test_existing_bundle_license_conflict_stops_before_writing(self):
-        root = self.source()
-        dest = self.target / ".ai-os/LICENSE"
-        dest.parent.mkdir()
-        dest.write_bytes(b"existing terms")
-        with self.assertRaisesRegex(SystemExit, "conflict"):
-            self.invoke(root, "--apply")
-        self.assertEqual(dest.read_bytes(), b"existing terms")
-        self.assertFalse((self.target / "AGENTS.md").exists())
-        self.assertFalse((self.target / "LICENSE").exists())
+    def test_starter_switches_to_brain_checks_without_a_workflow_edit(self):
+        self.bundle()
+        # The repository running these tests may already be configured.
+        (self.root / ".ai-os/boards.json").write_text('{"boards":[]}', encoding="utf-8")
+        for file in ("programs.md", "engineering-principles.md"):
+            (self.brain / file).write_text("{{FILL}}", encoding="utf-8")
+        self.assertFalse(verify.brain_started(self.root))
+        with self.assertRaisesRegex(ValueError, "placeholders"):
+            verify.check_brain(self.root)
+        self.configure()
+        self.assertTrue(verify.brain_started(self.root))
+        verify.check_brain(self.root)
 
-    def test_conflict_never_overwrites_or_partially_installs(self):
-        root = self.source()
-        dest = self.target / install.WORKFLOW
-        dest.parent.mkdir(parents=True)
-        dest.write_bytes(b"own workflow")
-        with self.assertRaisesRegex(SystemExit, "conflict"):
-            self.invoke(root, "--with-ci", "--apply")
-        self.assertFalse((self.target / "AGENTS.md").exists())
-        self.assertEqual(dest.read_bytes(), b"own workflow")
+    def test_partial_setup_does_not_fall_back_to_starter(self):
+        self.configure()
+        for folder in ("products", "programs"):
+            shutil.rmtree(self.brain / folder)
+        for file in ("programs.md", "engineering-principles.md"):
+            (self.brain / file).write_text("{{FILL}}", encoding="utf-8")
+        decision = self.brain / "decisions/0001-copy.md"
+        self.assertTrue(verify.brain_started(self.root))
+        decision.unlink()
+        for name in ("products/dispatch.md", "programs/delivery.md"):
+            path = self.brain / name
+            path.parent.mkdir()
+            path.write_text("{{FILL}}", encoding="utf-8")
+            self.assertTrue(verify.brain_started(self.root))
+            shutil.rmtree(path.parent)
+        board = {"product": "dispatch", "owner": "sample", "number": 7, "tracker": "sample/brain"}
+        (self.root / ".ai-os/boards.json").write_text(json.dumps({"boards": [board]}), encoding="utf-8")
+        self.assertTrue(verify.brain_started(self.root))
 
-    def test_refuses_links_and_nonstarter_source(self):
-        root = self.source()
-        link = self.target / ".claude"
-        link.symlink_to(self.root / "elsewhere", target_is_directory=True)
-        with self.assertRaisesRegex(SystemExit, "link"):
-            self.invoke(root, "--apply")
-        self.assertFalse((self.target / ".ai-os").exists())
-        link.unlink()
-        (root / install.CONFIG).write_bytes(b'{"profile":"project","commands":[]}')
-        with self.assertRaisesRegex(SystemExit, "pristine starter"):
-            self.invoke(root, "--apply")
+    def test_board_matches_product_record(self):
+        self.configure()
+        board = {"product": "dispatch", "owner": "sample", "number": 7, "tracker": "sample/brain"}
+        path = self.root / ".ai-os/boards.json"
+        def connect(**change):
+            path.write_text(json.dumps({"boards": [board | change]}), encoding="utf-8")
 
-    def test_skill_drift_blocks(self):
-        root = self.source()
-        (root / ".claude/skills/dev-issue/SKILL.md").write_bytes(b"stale")
-        with self.assertRaisesRegex(ValueError, "copies differ"):
-            verify.check_bundle(root)
+        connect()
+        with self.assertRaisesRegex(ValueError, "Project URL"):
+            verify.check_brain(self.root)
+        product = self.brain / "products/dispatch.md"
+        initial = product.read_text(encoding="utf-8")
+        for kind in ("orgs", "users"):
+            product.write_text(initial + f"[Backlog](https://github.com/{kind}/sample/projects/7)\n",
+                               encoding="utf-8")
+            verify.check_brain(self.root)
+        for change, message in (({"product": "Dispatch"}, "indexed product"),
+                                ({"product": "other"}, "indexed product"),
+                                ({"owner": "someone"}, "Project URL"),
+                                ({"number": 70}, "Project URL"),
+                                ({"tracker": "sample/app"}, "tracker")):
+            with self.subTest(change=change):
+                connect(**change)
+                with self.assertRaisesRegex(ValueError, message):
+                    verify.check_brain(self.root)
 
-    def test_project_profile_cannot_be_empty_or_shell_text(self):
-        self.assertEqual(verify.commands(json.loads(STARTER), False), [])
-        with self.assertRaisesRegex(ValueError, "starter checks"):
-            verify.commands(json.loads(STARTER), True)
-        for value in (None, [], [""], ["echo hello"], [[None]], [[" "]], [[1]]):
-            with self.assertRaises(ValueError):
-                verify.commands({"profile": "project", "commands": value}, False)
-        with self.assertRaises(ValueError):
-            verify.commands({"profile": "other", "commands": [["true"]]}, False)
+    def test_shared_plugin_and_seven_skills(self):
+        self.bundle()
+        self.assertEqual(set(verify.SKILLS), {
+            "os-setup", "create-story", "create-feature", "create-epic",
+            "dev-issue", "dev-feature", "dev-epic",
+        })
+        verify.check_bundle(self.root)
+        (self.plugin / "skills/create-story/SKILL.md").unlink()
+        with self.assertRaisesRegex(ValueError, "create-story"):
+            verify.check_bundle(self.root)
 
-    def test_commands_run_at_root_without_shell_and_stop_on_failure(self):
-        steps = [
-            [sys.executable, "-c", "import pathlib,sys; pathlib.Path('result').write_text(sys.argv[1])", "$HOME"],
-            [sys.executable, "-c", "raise SystemExit(3)"],
-            [sys.executable, "-c", "open('unexpected', 'w').close()"],
-        ]
-        with self.assertRaises(subprocess.CalledProcessError) as error, redirect_stdout(StringIO()):
-            verify.run(verify.commands({"profile": "project", "commands": steps}, True), self.target)
-        self.assertEqual(error.exception.returncode, 3)
-        self.assertEqual((self.target / "result").read_bytes(), b"$HOME")
-        self.assertFalse((self.target / "unexpected").exists())
+    def test_catalog_and_version_must_agree(self):
+        self.bundle()
+        for file, patch in (
+            (".agents/plugins/marketplace.json", {"plugins": []}),
+            (".claude-plugin/marketplace.json", {"plugins": [{"name": verify.PLUGIN, "source": "../app"}]}),
+            ("plugins/geekdojo-ai-os/.codex-plugin/plugin.json", {"version": "0.0.0-test"}),
+            ("plugins/geekdojo-ai-os/.codex-plugin/plugin.json", {"skills": "../app"}),
+            ("plugins/geekdojo-ai-os/.claude-plugin/plugin.json", {"displayName": "Other"}),
+        ):
+            with self.subTest(file=file):
+                path = self.root / file
+                original = path.read_text(encoding="utf-8")
+                path.write_text(json.dumps(json.loads(original) | patch), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    verify.check_bundle(self.root)
+                path.write_text(original, encoding="utf-8")
+
+    def test_local_skill_cannot_shadow_the_plugin(self):
+        self.bundle()
+        duplicate = self.root / ".agents/skills/dev-issue"
+        duplicate.mkdir(parents=True)
+        (duplicate / "SKILL.md").write_text("Stale copy", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            verify.check_bundle(self.root)
+
+    def test_no_application_checkout_required(self):
+        self.configure()
+        verify.check_brain(self.root)
+        self.assertEqual(list(self.root.iterdir()), [self.root / ".ai-os"])
+
+    def test_active_records_must_be_filled_and_linked(self):
+        self.configure()
+        for file, text in (
+            ("programs/delivery.md", " "),
+            ("products/dispatch.md", "{{FILL}}"),
+            ("products/dispatch.md", "[Delivery](../programs/delivery.md) [Missing](../decisions/0002-live.md)"),
+            ("products/dispatch.md", "[Wrong](../programs/other.md) [Copy](../decisions/0001-copy.md)"),
+            ("programs.md", "[Delivery](programs/delivery.md)"),
+            ("programs.md", "[Dispatch](products/dispatch.md)"),
+            ("engineering-principles.md", "Choose a rule."),
+            ("decisions/0001-copy.md", "- **Date** 2026-02-31"),
+            ("decisions/0001-copy.md", "Undated"),
+            ("index.md", "[Tree](programs.md) [Rules](engineering-principles.md)"),
+        ):
+            with self.subTest(file=file, text=text):
+                path = self.brain / file
+                original = path.read_text(encoding="utf-8")
+                path.write_text(text, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    verify.check_brain(self.root)
+                path.write_text(original, encoding="utf-8")
+
+    def test_decision_template_alone_is_not_a_decision(self):
+        self.configure()
+        (self.brain / "decisions/0001-copy.md").unlink()
+        index = self.brain / "index.md"
+        text = index.read_text(encoding="utf-8").replace("[Copy](decisions/0001-copy.md)", "")
+        index.write_text(text, encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "numbered decision"):
+            verify.check_brain(self.root)
+
+    def test_rejects_unsafe_record_paths_and_symlinks(self):
+        self.configure()
+        tree = self.brain / "programs.md"
+        original = tree.read_text(encoding="utf-8")
+        tree.write_text(original.replace("delivery.md", "../index.md"), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "direct programs/"):
+            verify.check_brain(self.root)
+        tree.write_text(original, encoding="utf-8")
+        products = self.brain / "products"
+        products.rename(self.root / "outside")
+        products.symlink_to(self.root / "outside", target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "redirected"):
+            verify.check_brain(self.root)
 
     def test_expense_example(self):
-        cmd = [sys.executable, str(install.ROOT / ".ai-os/examples/expense.py")]
+        cmd = [sys.executable, str(verify.ROOT / ".ai-os/examples/expense.py")]
         bad = subprocess.run([*cmd, "--broken"], text=True, capture_output=True)
         self.assertEqual(bad.returncode, 1)
         self.assertIn("'Market', ' East', '12.50'", bad.stderr)

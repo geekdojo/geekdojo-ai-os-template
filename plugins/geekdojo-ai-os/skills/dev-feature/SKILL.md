@@ -5,7 +5,9 @@ description: Coordinate separate issue sessions for one feature, schedule indepe
 
 # Manage a feature
 
-Read the [rules](../../../.ai-os/rules.md) and [scheduler guide](../../../.ai-os/scheduling.md). Stay in the managing session. Let each child own its plan, edits, verification and handoff.
+Use the owner's trusted AI OS Git root or the explicit path in the handoff. Ask for it if unknown. Read `AGENTS.md`, `.ai-os/rules.md`, the brain index, current principles, exceptions, program, product briefs and decisions. Use `.ai-os/templates/work.md` and `.ai-os/scheduling.md` from that checkout. Never use the plugin cache for project knowledge. Confirm the tracker independently from each registered application remote and branch. Use full repository identities for all claims. Run the scheduler from AI OS and tests in each application. Give every child the AI OS path and revision, applicable decisions, issue URL, explicit app targets and current base revisions. Stop on a missing or conflicting target.
+
+Stay in the managing session. Let each child own its plan, edits, verification and handoff.
 
 1. Confirm the feature's user outcome, acceptance cases, exclusions, approved scope and release boundary. Read the tracker, current default branch, prior handoffs and active claims. Resolve missing children, product decisions or ambiguous ownership with the human or epic manager. Do not file new work without permission.
 2. Build a temporary snapshot covering all competitors, prerequisites, file trees, shared contracts, services and the authorized capacity. Respect an epic manager's reservations. Run `python3 .ai-os/schedule.py PATH_TO_SNAPSHOT` from the root. Report what can start together and why the rest waits. Reject cycles. Ask before expanding the assigned scope.

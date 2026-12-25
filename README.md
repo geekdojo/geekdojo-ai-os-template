@@ -1,44 +1,45 @@
 # Geekdojo AI OS
 
-A repository starter for teams using Codex or Claude Code to plan changes, test them and challenge the results in a fresh session. Humans approve plans, review changes and merge by default.
+**For Claude Code and Codex.** If someone asked you to set up Geekdojo AI OS, start with the [assistant setup instructions](.ai-os/bootstrap.md). Read them before taking action. You can start without a plugin or a clone. If links are unavailable, read `.ai-os/bootstrap.md` from this repository using GitHub CLI.
 
-## See what a good test catches
+Give each new coding session the same product context and a shared process for delivering changes. Create **one separate repository** from this template for your team. Keep the applications it supports in their own repositories.
 
-From a trusted checkout with Python 3.10 or newer, run these commands one at a time.
+- **The brain** records who you are building for, the program and product tree, engineering principles, decisions, exceptions and the map of application repositories. Begin at [the brain index](.ai-os/knowledge/index.md).
+- **The process** supplies the Geekdojo AI OS plugin for Claude Code and Codex, GitHub issue templates, a Project board reader, a dependency scheduler, review and verification scripts and CI for the team repository. The owner approves plans, reviews changes, merges and decides what to release.
 
-```sh
-python3 .ai-os/examples/expense.py --broken
-python3 .ai-os/examples/expense.py
-python3 .ai-os/schedule.py .ai-os/examples/queue.json
-python3 .ai-os/verify.py
+## Get started
+
+1. [Create a GitHub account](https://github.com/signup) if needed. [Install GitHub CLI](https://cli.github.com/), run `gh auth login` and sign in.
+2. Install [Claude Code](https://code.claude.com/docs/en/quickstart) or [Codex CLI](https://developers.openai.com/codex/cli/). Open it in the folder where you keep your projects.
+3. Paste this prompt into the assistant.
+
+```text
+Set up Geekdojo AI OS for me following the instructions at https://github.com/geekdojo/geekdojo-ai-os-template
 ```
 
-The first command **should fail**. A comma splits `Market, East` into two fields. The second uses a CSV writer and checks every value after parsing, including names with quotes and line breaks. Deleting the comma would keep three columns but lose the merchant's name.
+Your assistant checks for Git and Python 3.10 or newer, asks about your first product and proposes a private team repository. You approve the destination, plugin installation and Project. You can start before writing a line of application code. Ask for the [Dispatch example](.ai-os/bootstrap.md#practice-with-dispatch) if you want a practice product.
 
-The scheduler starts the export and empty-list tasks on paper. The import test must wait for a working export. The last command tests the starter itself. No project tests are configured yet.
+[Inspect the setup commands](.ai-os/setup.md) · [Build your first product](.ai-os/setup.md#after-setup)
 
-## Put it to work
+## How work moves
 
-Follow [setup](.ai-os/setup.md) for a new private copy or the preview-first installer for an existing project. The bundle is repository-local. Open the root, choose a skill and supply a real brief. The first request can be as small as “inspect this project, propose verification commands and stop before changing files.”
+| Scope | Define and file | Deliver |
+| --- | --- | --- |
+| Team | `os-setup` configures the brain, process and first GitHub Project | Check the setup in a fresh session |
+| Story | `create-story` drafts one GitHub issue with acceptance cases | `dev-issue` proposes a plan and works in the registered application |
+| Feature | `create-feature` identifies stories and shared constraints | `dev-feature` coordinates issue sessions and checks the combined result |
+| Epic | `create-epic` breaks a customer goal into useful releases | `dev-epic` coordinates approved feature starts and brings decisions back to you |
 
-| Task | Codex | Claude Code | What to expect |
-| --- | --- | --- | --- |
-| Connect the project | `$os-setup` | `/os-setup` | Inspect existing rules and CI, then propose the smallest patch |
-| Work on a story or bug | `$dev-issue` | `/dev-issue` | Plan or reproduce, wait for approval, implement, then collect independent evidence |
-| Manage related issues | `$dev-feature` | `/dev-feature` | Run separate sessions for independent work and hold conflicts |
-| Manage several features | `$dev-epic` | `/dev-epic` | Route decisions to one session and keep the product releasable between features |
+The owner approves filings and board changes before they happen. The matching development skill takes a verified issue URL. For a first standalone story, neither a parent nor a custom issue type is needed. If your assistant cannot launch independent sessions, use the [review brief](.ai-os/templates/review.md) in a fresh session.
 
-These are instructions for your assistant. They do not run a background service. Where session tools are unavailable, carry the supplied briefs and reports between separate sessions.
+## What's in the checkout
 
-After setup, require `python3 .ai-os/verify.py --project` locally and in CI. Have a fresh non-author challenge the exact change. A skipped check or a new commit reopens review. The workflow has no publishing, deployment or merge steps.
+- [Engineering principles](.ai-os/knowledge/engineering-principles.md), [program and product tree](.ai-os/knowledge/programs.md), [decision template](.ai-os/knowledge/decisions/template.md)
+- [Work brief](.ai-os/templates/work.md), [plan](.ai-os/templates/plan.md), [private evidence](.ai-os/templates/record.md), [approval rules](.ai-os/rules.md)
+- [GitHub Projects and the Claude Code board mod](.ai-os/boards.md), [scheduling](.ai-os/scheduling.md), [PR checks](.ai-os/checks.md) and [optional verification examples](.ai-os/recipes/README.md)
 
-## Find the working materials
-
-- [Project rules](.ai-os/rules.md), [knowledge and backlog](.ai-os/knowledge/index.md) and [decision record](.ai-os/knowledge/decisions/template.md)
-- [Work brief](.ai-os/templates/work.md), [test evidence and handoff](.ai-os/templates/record.md) and [fresh reviewer brief](.ai-os/templates/review.md)
-- [Dependency scheduling](.ai-os/scheduling.md), [GitHub checks](.ai-os/checks.md) and [read-only CI workflow](.github/workflows/ai-os.yml)
-- [Optional CI examples](.ai-os/recipes/README.md) for checking the decision index and proving a regression test can catch a known failure
+Run `python3 .ai-os/verify.py` in a trusted fresh clone. Use `python3 .ai-os/verify.py --brain` after setup. Application checks run in the corresponding application repository.
 
 ## License
 
-Geekdojo AI OS is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). The existing-project installer places a copy in `.ai-os/LICENSE` and leaves your project's root license file untouched.
+[GNU Affero General Public License v3.0](LICENSE).

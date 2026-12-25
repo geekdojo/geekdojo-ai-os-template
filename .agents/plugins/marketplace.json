@@ -1,0 +1,20 @@
+{
+  "name": "geekdojo-ai-os-marketplace",
+  "interface": {
+    "displayName": "Geekdojo AI OS"
+  },
+  "plugins": [
+    {
+      "name": "geekdojo-ai-os",
+      "source": {
+        "source": "local",
+        "path": "./plugins/geekdojo-ai-os"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

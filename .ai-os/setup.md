@@ -1,48 +1,78 @@
-# Set up one project
+# Setup reference
 
-Use Python 3.10 or newer and Git. The starter needs no Python packages, account, model API key, plugin or global installation. The optional [PR checker](checks.md) uses an authenticated GitHub CLI. Review files and commands before trusting any checkout. Use a disposable working copy with no production access.
+Start with the [three steps in the README](../README.md#get-started). The [assistant guide](bootstrap.md) handles setup from a plain chat. Use this reference to inspect the commands, recover a partial installation or work by hand.
 
-## Start a new repository
+## Create your team repository
 
-Make a private copy using GitHub's template action, or copy the starter files into an empty working tree. Include the dot directories. Review organization-wide automations before the first push. Check the new repository's own settings. Disable **Auto-close issues with merged linked pull requests** in Settings → General, leave auto-merge off and confirm no publication triggers are attached. Settings and protections must be checked for each copy.
+Generate one private repository from [the template](https://github.com/geekdojo/geekdojo-ai-os-template). For manual setup choose **Use this template → Create a new repository**, select your owner, name the copy (for example `team-ai-os`) and choose **Private**. Keep the team repository separate from every application. No application is required yet.
 
-A full template copy includes the AGPL-3.0 license and two read-only workflows. The project job is `AI OS verification`. The `gitleaks / scan` job calls a pinned [public workflow](https://github.com/geekdojo/.github/blob/8a9d6a2711c1658ce79e0bdb8eae83d9b25a43f3/.github/workflows/gitleaks.yml) to scan Git history on pull requests and pushes to main. Check your Actions policy and verify both jobs on a pull request before requiring them. Adapt the push branch if needed.
-
-Open the root and run `python3 .ai-os/verify.py`. The starter checks only the bundle. It cannot verify application work. Run `$os-setup` in Codex or `/os-setup` in Claude Code. Start with a preview. If the picker has not refreshed, reopen the project or ask the agent to read `.agents/skills/os-setup/SKILL.md` directly.
-
-## Add to an existing repository
-
-Use a **pristine starter** in a separate directory. Never use an adopted project as a distribution source. Review the installer and its fixed file list. In a clean project branch with no concurrent writers, substitute the actual path below.
+Review the AGPL-3.0 license, permissions, included workflows and organization automations. Use Git, Python 3.10 or newer, GitHub CLI and the CLI for your chosen assistant. Check the active GitHub account privately. Clone only **your own copy** and skip any steps the assistant has completed. Substitute your owner and repository name.
 
 ```sh
-python3 /path/to/starter/.ai-os/install.py .
-# Review every proposed addition first.
-python3 /path/to/starter/.ai-os/install.py . --apply
-git status --short --untracked-files=all
+gh repo clone OWNER/team-ai-os
+cd team-ai-os
+python3 .ai-os/verify.py
 ```
 
-Add `--with-ci` to **both** commands to include the project verification workflow. The existing-project installer leaves secret scanning to the project and copies the starter's AGPL-3.0 license to `.ai-os/LICENSE`. It never replaces a root license. The installer skips README, issue templates, ignore files and all unrelated files. It keeps existing root instructions and project configuration, and stops before writing on other file conflicts or unsafe links. It never stages or commits. A filesystem error during creation may leave some new files. Inspect them before retrying. Review ignored files too, especially if your project ignores dot directories.
+An untouched copy reports `STARTER ONLY`. Protect an existing checkout and resolve unexpected changes before continuing.
 
-For retained AGENTS.md, propose a pointer to `.ai-os/rules.md` and `.ai-os/knowledge/index.md`. For retained CLAUDE.md, check that it imports AGENTS.md with `@AGENTS.md` or supplies equivalent guidance. Reconcile conflicts with the owner. Then invoke os-setup. The installer creates an empty **project** command list that deliberately fails until configured.
+## Confirm GitHub settings
 
-## Connect the real checks
+In the chosen tracker check **Settings → General**. Enable Issues, keep auto-merge off and turn off automatic closing of linked issues on merge. The owner approves changes to settings. Where an administrator is needed, report what remains. Until automatic closing is disabled, avoid closing keywords and links that would close work on merge.
 
-1. Record the project map, owner, evidence home, expected check names and deployment boundaries in [project context](knowledge/index.md). Keep the tracker authoritative for current work. Never insert credentials into JSON or test commands.
-2. Set `.ai-os/project.json` to the project profile and list actual commands in order. For example, use this only if the named test module exists in your project.
+Check that GitHub Actions can run the pinned checkout and reusable Gitleaks workflow. Both run on pull requests. Push checks target `main`. If your default branch differs, review push triggers separately with the owner. Do not rename a branch or change workflows during setup.
 
-```json
-{
-  "profile": "project",
-  "commands": [
-    ["python3", "-m", "unittest", "-v", "tests.test_export"]
-  ]
-}
+## Install Geekdojo AI OS
+
+Run the block for each assistant you use from **the root of your AI OS clone**. Both catalogs reference one plugin in this checkout. Review the manifests and hooks first. The CLI commands register the local marketplace and install the plugin for your user. Keep this clone at a stable path. Use `claude plugin marketplace list --json` or `codex plugin marketplace list --json` to check the registered source. Reuse a matching registration. Stop if the name belongs to a different source. For partial installs, run only missing steps.
+
+### Claude Code
+
+```sh
+claude plugin marketplace add ./
+claude plugin install geekdojo-ai-os@geekdojo-ai-os-marketplace
+claude plugin details geekdojo-ai-os@geekdojo-ai-os-marketplace
 ```
 
-3. Run `python3 .ai-os/verify.py --project`. Each argument is literal, with no shell expansion. The working directory is the repository root. A failed command, missing executable or ten-minute command timeout fails verification. Use a reviewed project script for complex builds or test-count checks. Inspect the logs for zero tests or skips. A successful process alone cannot prove a test ran.
-4. In the approved workflow, install any required runtimes and dependencies, update the push branch if needed, and use **`python3 .ai-os/verify.py --project`** so returning to starter mode fails CI. The included workflow checks the actual PR head with read-only contents permission and no persisted checkout credentials. It also runs on pushes to main and manual dispatch. Test integration with the current base separately. For another CI provider, run the same strict command and verify provider evidence directly.
-5. In a disposable non-deploying branch, inject a known regression and verify that the intended check fails for that reason. Restore the fix, record the new revision and inspect the passing run. Check that the human reviewer knows the expected jobs, source workflows and branch rules. Only the owner can authorize changes to repository settings or protections. A template check cannot enforce hosted policy.
+### Codex
 
-## Maintain the bundle
+```sh
+codex plugin marketplace add ./
+codex plugin add geekdojo-ai-os@geekdojo-ai-os-marketplace
+codex plugin list --marketplace geekdojo-ai-os-marketplace
+```
 
-The [Codex skills](https://developers.openai.com/codex/skills/) live under `.agents/skills/`. The [Claude Code skills](https://code.claude.com/docs/en/skills) use matching files under `.claude/skills/` so clones work without symlinks. Edit both copies of the affected skill together. The bundle check rejects differences. Compare later starter changes on a branch and bring over only reviewed changes. The installer never overwrites a customized file.
+If you are installing by hand, start a **new session** from the AI OS root. During assisted setup, the assistant can follow [the skill file](../plugins/geekdojo-ai-os/skills/os-setup/SKILL.md) in this checkout until the next session loads the plugin. Both tools should expose the seven skills. Claude Code uses `/geekdojo-ai-os:os-setup`. Codex uses `$geekdojo-ai-os:os-setup`. The cache holds the plugin. The team's actual decisions stay in the checkout. Never place private brain content inside `plugins/`.
+
+## Set up both halves
+
+Select `os-setup` in one assistant. Ask it to interview you, show its plan and wait. The first run needs no existing application code or tests.
+
+- **Brain.** Choose a program and product. Supply the customer, one concrete outcome, a decision and its reason, an engineering principle, the issue tracker and an existing or planned application. Start with [the index](knowledge/index.md). Check that a fresh session can follow the [tree](knowledge/programs.md) and explain how it would verify the outcome.
+- **Process.** Confirm issue ownership, human approval points, application test expectations and recovery. [Connect or create the first Project](boards.md) with the owner's permission. Leave the board pending if access is missing. The [workflow](../.github/workflows/ai-os.yml) automatically checks the brain once you add records. Leave it unchanged.
+
+Review the proposed files. Approve the specific setup plan separately from creating a Project. After the assistant applies the edits, run the following from your AI OS root.
+
+```sh
+python3 .ai-os/verify.py --brain
+```
+
+This validates structure, links and the tool bundle. The owner still checks the facts. Verify Project access separately with `python3 .ai-os/boards.py PRODUCT`, replacing PRODUCT with the configured short name.
+
+## Review the setup
+
+Review the setup diff. Authorize the setup branch push and pull request separately. Verify the actual `AI OS verification` and `gitleaks / scan` jobs on the proposed commit. Once the setup passes review, merge it and switch your primary AI OS checkout to the default branch. Run `git pull --ff-only`. In a blank session, ask for the user, rule, decision, tracker and app without restating them. Check the links in the answer.
+
+## After setup
+
+When you are ready to build your first product, ask your assistant to create an ordinary private application repository with a README and clone it alongside your AI OS folder. Confirm the name and location first. Use `os-setup` to update the planned application with its verified repository and default branch. Review and integrate that update before handing off work.
+
+For [Dispatch](bootstrap.md#practice-with-dispatch), ask for a command that lists overdue deliveries at one depot. Put North delivery N17 (35 minutes late) before N42 (12 minutes late). Keep South’s S03 (60 minutes late) out of the North result. Require a test that checks the actual IDs in order.
+
+1. From AI OS, run `create-story` with one user outcome. Inspect the issue title, permissions, [acceptance cases](../.github/ISSUE_TEMPLATE/story.md), tracker and application destination. Authorize that one issue and its board placement only when satisfied. Keep its actual URL. You can also use **Issues → New issue → Story** and add it to the Project by hand.
+2. Run `dev-issue` with the returned URL and explicitly identify the separate application checkout. The agent should present a numbered plan and wait. Approve that version only after checking the cases. A README-only application can receive its first implementation, tests and approved CI in this story. Confirm the new test command and the application pull request job name with the owner. If required CI is missing, stop at the local demonstration.
+3. Check application behavior, application CI and a fresh review of the exact change. The AI OS checks only cover the team repository. Review and merge the app separately. Keep acceptance, closure and publication deliberate.
+
+## Maintain the two halves
+
+Update the approved brain records as choices change. Fresh sessions read those files directly. Change shared skill instructions in [the plugin](../plugins/geekdojo-ai-os/skills/) once, update both manifest versions together, then validate the catalogs, reinstall or update the plugin and start a new session. Refresh an existing marketplace through its supported update command. A plugin update is unnecessary for a product decision.
