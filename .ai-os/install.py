@@ -50,9 +50,12 @@ def plan(target, with_ci):
     if json.loads(checked(ROOT, CONFIG).read_bytes()) != {"profile": "starter", "commands": []}:
         raise ValueError("install from a pristine starter, never a configured project")
     operations = {}
-    for name in (*ROUTERS, *REQUIRED, CONFIG, *((WORKFLOW,) if with_ci else ())):
+    files = (*ROUTERS, *REQUIRED, CONFIG, ".ai-os/LICENSE")
+    for name in files + ((WORKFLOW,) if with_ci else ()):
         dest = checked(target, name)
-        data = checked(ROOT, name).read_bytes()
+        # Carry the starter's license without touching the host project's license.
+        source = "LICENSE" if name == ".ai-os/LICENSE" else name
+        data = checked(ROOT, source).read_bytes()
         if name == CONFIG:
             # Project owners must supply their own commands, never inherit ours.
             data = (json.dumps({"profile": "project", "commands": []}, indent=2) + "\n").encode()

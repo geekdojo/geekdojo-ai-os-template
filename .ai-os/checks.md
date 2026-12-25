@@ -17,7 +17,7 @@ python3 .ai-os/checks.py --repo OWNER/REPO --pr 7 --base-ref main \
   --expect 'AI OS verification'
 ```
 
-Repeat `--expect` for each additional uniquely named Actions PR job. Include `--expect-status NAME` for each required legacy commit status. Take the complete expected list from trusted project policy before looking at results. Missing jobs cannot identify themselves. Check other required providers separately in GitHub.
+For this template, add `--expect 'gitleaks / scan'` to the command above. Repeat `--expect` for each additional uniquely named Actions PR job. Include `--expect-status NAME` for each required legacy commit status. Take the complete expected list from trusted project policy before looking at results. Missing jobs cannot identify themselves. Check other required providers separately in GitHub.
 
 - The helper requires an open PR, unchanged head and target, a matching live target branch, and a current test merge with those parents. It checks the PR and branch again before returning.
 - The expected jobs must come from completed, successful GitHub Actions `pull_request` runs associated with this PR and revision. A same-name commit status or manual run cannot fill in. Some fork runs lack a PR association. Ambiguous or unavailable evidence puts the handoff on hold.

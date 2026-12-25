@@ -38,3 +38,7 @@ After setup, require `python3 .ai-os/verify.py --project` locally and in CI. Hav
 - [Work brief](.ai-os/templates/work.md), [test evidence and handoff](.ai-os/templates/record.md) and [fresh reviewer brief](.ai-os/templates/review.md)
 - [Dependency scheduling](.ai-os/scheduling.md), [GitHub checks](.ai-os/checks.md) and [read-only CI workflow](.github/workflows/ai-os.yml)
 - [Optional CI examples](.ai-os/recipes/README.md) for checking the decision index and proving a regression test can catch a known failure
+
+## License
+
+Geekdojo AI OS is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). The existing-project installer places a copy in `.ai-os/LICENSE` and leaves your project's root license file untouched.

@@ -1,0 +1,19 @@
+name: gitleaks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: gitleaks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The caller and reusable job IDs form the required check "gitleaks / scan".
+  gitleaks:
+    permissions:
+      contents: read
+    uses: geekdojo/.github/.github/workflows/gitleaks.yml@8a9d6a2711c1658ce79e0bdb8eae83d9b25a43f3
