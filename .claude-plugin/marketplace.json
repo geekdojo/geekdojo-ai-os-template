@@ -1,0 +1,16 @@
+{
+  "name": "geekdojo-ai-os-marketplace",
+  "owner": {
+    "name": "Geekdojo"
+  },
+  "metadata": {
+    "description": "Install Geekdojo AI OS for your shared brain and the applications it supports."
+  },
+  "plugins": [
+    {
+      "name": "geekdojo-ai-os",
+      "source": "./plugins/geekdojo-ai-os",
+      "description": "Geekdojo AI OS connects your shared brain and development process to the teams working on your applications."
+    }
+  ]
+}

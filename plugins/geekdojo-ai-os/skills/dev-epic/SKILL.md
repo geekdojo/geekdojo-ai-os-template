@@ -5,7 +5,9 @@ description: Manage a multi-feature outcome across independent feature sessions,
 
 # Manage an epic
 
-Read the [rules](../../../.ai-os/rules.md), [work template](../../../.ai-os/templates/work.md) and [scheduler guide](../../../.ai-os/scheduling.md). Keep this session as the human's place to decide and resume. Feature managers run issue queues.
+Use the owner's trusted AI OS Git root or the explicit path in the handoff. Ask for it if unknown. Read `AGENTS.md`, `.ai-os/rules.md`, the brain index, current principles, exceptions, program, product briefs and decisions. Use `.ai-os/templates/work.md` and `.ai-os/scheduling.md` from that checkout. Never use the plugin cache for project knowledge. Confirm the tracker independently from each registered application remote and branch. Use full repository identities for all claims. Run the scheduler from AI OS and tests in each application. Give every child the AI OS path and revision, applicable decisions, issue URL, explicit app targets and current base revisions. Stop on a missing or conflicting target.
+
+Keep this session as the human's place to decide and resume. Feature managers run issue queues.
 
 1. Confirm the user outcome and open questions. Group features by domain. Give each a visible outcome, constraints, owner, dependent issues, validation and rollback. Resolve cycles by changing the split with the human. Show what remains usable if later features never start. Ask for approval of the breakdown before filing or changing scope.
 2. Reconcile real tracker state with the default branch, PRs, active sessions and existing evidence. For each feature reserve the union of its paths and shared resources. Allocate the total team capacity across managers and builders. Use `python3 .ai-os/schedule.py PATH_TO_SNAPSHOT` to propose independent feature starts.

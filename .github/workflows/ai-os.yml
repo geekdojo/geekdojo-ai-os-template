@@ -24,6 +24,6 @@ jobs:
         run: |
           git rev-parse HEAD
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-      # Add project-specific runtime and dependency installation here.
-      - name: Test the bundle and run configured commands
+      # The verifier checks the brain automatically once setup starts.
+      - name: Verify Geekdojo AI OS
         run: python3 .ai-os/verify.py

@@ -1,11 +1,13 @@
 # Private change record
 
-Keep this record outside the reviewed tree so updating evidence cannot change the commit. Redact sensitive data. Link only to evidence the intended audience may access.
+Keep a private copy outside every reviewed application worktree so updating evidence cannot change the commit. Redact sensitive data. Link only to evidence the intended audience may access.
 
 ## Scope and approval
 
-- Issue, manager, builder, repository, base branch and full start revision
-- Plan version, rationale, paths, exclusions, recovery and risk
+- Full tracker URL, parent if applicable, program, product, decision owner, manager and builder
+- Brain revision, product brief, rule IDs, exceptions and decision references used for the plan
+- Target application repository, base branch, full start revision and reserved worktree for each change
+- [Plan](plan.md) version, rationale, paths, exclusions, recovery and risk
 - Independent plan objections and dispositions
 - Human plan approval reference, time and approved version
 
@@ -21,7 +23,7 @@ Use PASS, FAIL or NOT RUN with reason for every case. Record the test count and 
 
 ## Review round
 
-- PR, target branch tip, full reviewed head, reviewer and separate verifier if used
+- For each application PR, record the repository, target branch tip, full reviewed head, reviewer and separate verifier if used
 - Clean checkout proof before and after, diff range, fresh session verdict and independent rerun
 - Expected job list and providers, actual run URLs, logs, revision, review comments and status
 - One high-risk claim the manager reproduced and the result
@@ -39,7 +41,7 @@ Retain earlier rounds as history. On a revision change start another round. Carr
 Short child report to copy back to the manager
 
 ```text
-Issue / parent / reserved paths and resources
+Issue URL / parent / target application / reserved paths and resources
 Event / branch / PR / base SHA / head SHA / integration SHA if known
 Evidence / unresolved findings / review status
 Decision needed / recommendation / who is blocked / next safe action

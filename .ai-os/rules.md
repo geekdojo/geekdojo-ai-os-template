@@ -14,6 +14,12 @@ The human owns product tradeoffs, plan approval, review, merge, outside contribu
 
 A builder cannot count as a fresh reviewer. In a small team the independent reviewer may also verify. Record who did each part. If the host cannot create independent sessions, supply the [brief](templates/review.md) for a separate one and leave review pending. Never fabricate a session, permission or result.
 
+## Check the three addresses
+
+- **AI OS** is the private home of the plugin, shared process and brain. Start at the owner-selected Git root. Read [the index](knowledge/index.md), [principles](knowledge/engineering-principles.md), exceptions and the appropriate records in [the tree](knowledge/programs.md). A cached plugin provides instructions only. Carry the trusted root and revision to every worker and reviewer.
+- **Tracker** is the GitHub repository that holds the issue. It may be the AI OS repository. A [Project](boards.md) shows and prioritizes these issues. Creation, linking, project changes and publication are separate actions that need owner permission. Read the live state before handoff.
+- **Application** is the separate repository named in the product brief. Verify its identity before writing. Keep code, tests, CI, worktrees, reviews, release and rollback there. The brain's CI proves nothing about application behavior. Never expose private context through an application's PR, issue, logs or commits.
+
 ## Before a change
 
 - Read the nearest applicable instructions and [knowledge index](knowledge/index.md). Confirm the actual default branch tip and live issue state. Use the code and tests to check design claims. Treat branch copies and generated summaries as potentially stale.

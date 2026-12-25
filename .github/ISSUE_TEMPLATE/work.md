@@ -1,22 +1,22 @@
 ---
 name: Development work
-about: Propose a bounded issue, feature or epic
+about: Report a defect or propose a technical task, investigation or decision
 ---
 
 ## Outcome
 
-Who sees the problem? Show synthetic input, observed behavior and expected behavior.
+Name the type of work and the person affected. For a defect, give an invented input and the observed and expected behavior. For an investigation, name the decision the evidence will inform.
 
 ## Scope
 
-Give the type, parent, affected areas, exclusions, prerequisites and shared resources.
+Give the product, target repository, parent Feature URL if applicable, affected areas, exclusions, prerequisites and shared resources.
 
 ## Acceptance cases
 
-1. Reproduce the failure.
-2. Check an ordinary case and the actual user path.
-3. Show what remains usable and how to roll back.
+1. Show the smallest reproduction or evidence needed.
+2. Describe the check that proves the outcome.
+3. Identify what must remain usable and how to roll back any change.
 
 ## References
 
-Link design decisions and the approved location for redacted evidence.
+Cite the relevant decisions and the approved location for redacted evidence.

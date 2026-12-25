@@ -1,0 +1,11 @@
+{
+  "name": "geekdojo-ai-os",
+  "displayName": "Geekdojo AI OS",
+  "version": "0.1.1",
+  "license": "AGPL-3.0-only",
+  "types": "./types/index.d.ts",
+  "description": "Geekdojo AI OS sets up your shared brain and development process, then coordinates work on issues, features and epics across application repositories.",
+  "author": {
+    "name": "Geekdojo"
+  }
+}

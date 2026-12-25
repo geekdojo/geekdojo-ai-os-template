@@ -17,6 +17,8 @@ python3 .ai-os/checks.py --repo OWNER/REPO --pr 7 --base-ref main \
   --expect 'AI OS verification'
 ```
 
+Use the AI OS job names only for the AI OS repository. For an application, use its own approved job names instead. For example, the Dispatch walkthrough uses `--expect 'Dispatch CLI tests'` on the application pull request. For a new app, agree on the jobs and commands before implementation. Leave handoff pending until the required jobs run.
+
 For this template, add `--expect 'gitleaks / scan'` to the command above. Repeat `--expect` for each additional uniquely named Actions PR job. Include `--expect-status NAME` for each required legacy commit status. Take the complete expected list from trusted project policy before looking at results. Missing jobs cannot identify themselves. Check other required providers separately in GitHub.
 
 - The helper requires an open PR, unchanged head and target, a matching live target branch, and a current test merge with those parents. It checks the PR and branch again before returning.
