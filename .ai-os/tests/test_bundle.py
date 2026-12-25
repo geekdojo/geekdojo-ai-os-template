@@ -33,7 +33,7 @@ class BundleTests(unittest.TestCase):
             dest = root / name
             dest.parent.mkdir(exist_ok=True, parents=True)
             shutil.copyfile(install.ROOT / name, dest)
-        for name in (*install.ROUTERS, install.WORKFLOW):
+        for name in (*install.ROUTERS, install.WORKFLOW, "LICENSE"):
             dest = root / name
             dest.parent.mkdir(exist_ok=True, parents=True)
             dest.write_text("fixture", encoding="utf-8")
@@ -58,6 +58,7 @@ class BundleTests(unittest.TestCase):
         self.invoke(root, "--apply")
         self.assertFalse((self.target / install.WORKFLOW).exists())
         self.assertFalse((self.target / "personal.txt").exists())
+        self.assertEqual((self.target / ".ai-os/LICENSE").read_bytes(), (root / "LICENSE").read_bytes())
         for name in existing:
             self.assertEqual((self.target / name).read_bytes(), b"mine")
         verify.check_bundle(self.target)
@@ -68,6 +69,17 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(config.read_bytes(), b"customized")
         self.invoke(root, "--apply", "--with-ci")
         self.assertEqual((self.target / install.WORKFLOW).read_bytes(), b"fixture")
+
+    def test_existing_bundle_license_conflict_stops_before_writing(self):
+        root = self.source()
+        dest = self.target / ".ai-os/LICENSE"
+        dest.parent.mkdir()
+        dest.write_bytes(b"existing terms")
+        with self.assertRaisesRegex(SystemExit, "conflict"):
+            self.invoke(root, "--apply")
+        self.assertEqual(dest.read_bytes(), b"existing terms")
+        self.assertFalse((self.target / "AGENTS.md").exists())
+        self.assertFalse((self.target / "LICENSE").exists())
 
     def test_conflict_never_overwrites_or_partially_installs(self):
         root = self.source()

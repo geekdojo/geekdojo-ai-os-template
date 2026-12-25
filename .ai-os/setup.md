@@ -6,6 +6,8 @@ Use Python 3.10 or newer and Git. The starter needs no Python packages, account,
 
 Make a private copy using GitHub's template action, or copy the starter files into an empty working tree. Include the dot directories. Review organization-wide automations before the first push. Check the new repository's own settings. Disable **Auto-close issues with merged linked pull requests** in Settings → General, leave auto-merge off and confirm no publication triggers are attached. Settings and protections must be checked for each copy.
 
+A full template copy includes the AGPL-3.0 license and two read-only workflows. The project job is `AI OS verification`. The `gitleaks / scan` job calls a pinned [public workflow](https://github.com/geekdojo/.github/blob/8a9d6a2711c1658ce79e0bdb8eae83d9b25a43f3/.github/workflows/gitleaks.yml) to scan Git history on pull requests and pushes to main. Check your Actions policy and verify both jobs on a pull request before requiring them. Adapt the push branch if needed.
+
 Open the root and run `python3 .ai-os/verify.py`. The starter checks only the bundle. It cannot verify application work. Run `$os-setup` in Codex or `/os-setup` in Claude Code. Start with a preview. If the picker has not refreshed, reopen the project or ask the agent to read `.agents/skills/os-setup/SKILL.md` directly.
 
 ## Add to an existing repository
@@ -19,7 +21,7 @@ python3 /path/to/starter/.ai-os/install.py . --apply
 git status --short --untracked-files=all
 ```
 
-Add `--with-ci` to **both** commands only to include the new Actions workflow. It is optional for existing projects. The installer skips README, issue templates, ignore files and all unrelated files. It keeps existing root instructions and project configuration, and stops before writing on other file conflicts or unsafe links. It never stages or commits. A filesystem error during creation may leave some new files. Inspect them before retrying. Review ignored files too, especially if your project ignores dot directories.
+Add `--with-ci` to **both** commands to include the project verification workflow. The existing-project installer leaves secret scanning to the project and copies the starter's AGPL-3.0 license to `.ai-os/LICENSE`. It never replaces a root license. The installer skips README, issue templates, ignore files and all unrelated files. It keeps existing root instructions and project configuration, and stops before writing on other file conflicts or unsafe links. It never stages or commits. A filesystem error during creation may leave some new files. Inspect them before retrying. Review ignored files too, especially if your project ignores dot directories.
 
 For retained AGENTS.md, propose a pointer to `.ai-os/rules.md` and `.ai-os/knowledge/index.md`. For retained CLAUDE.md, check that it imports AGENTS.md with `@AGENTS.md` or supplies equivalent guidance. Reconcile conflicts with the owner. Then invoke os-setup. The installer creates an empty **project** command list that deliberately fails until configured.
 
