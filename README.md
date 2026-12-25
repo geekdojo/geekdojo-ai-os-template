@@ -24,7 +24,7 @@ Follow [setup](.ai-os/setup.md) for a new private copy or the preview-first inst
 | Task | Codex | Claude Code | What to expect |
 | --- | --- | --- | --- |
 | Connect the project | `$os-setup` | `/os-setup` | Inspect existing rules and CI, then propose the smallest patch |
-| Fix one defect | `$dev-issue` | `/dev-issue` | Reproduce, plan, wait for approval, implement, then collect independent evidence |
+| Work on a story or bug | `$dev-issue` | `/dev-issue` | Reproduce, plan, wait for approval, implement, then collect independent evidence |
 | Manage related issues | `$dev-feature` | `/dev-feature` | Run separate sessions for independent work and hold conflicts |
 | Manage several features | `$dev-epic` | `/dev-epic` | Route decisions to one session and keep the product releasable between features |
 
