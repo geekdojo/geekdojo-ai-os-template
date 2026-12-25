@@ -128,6 +128,12 @@ def brain_started(root):
     )
 
 
+def board_field(brief, label, pattern):
+    """Match one named product field, never a source link elsewhere in the brief."""
+    values = re.findall(rf"^[ \t]*- \*\*{label}\*\*[ \t]*—[ \t]*(.*)$", brief, re.M | re.I)
+    return len(values) == 1 and re.fullmatch(pattern, values[0].strip(), re.I | re.ASCII)
+
+
 def check_brain(root):
     index = active(root, "index.md")
     if not {"programs.md", "engineering-principles.md"} <= links(index):
@@ -169,12 +175,11 @@ def check_brain(root):
         if slug not in products:
             raise ValueError(f"board {slug} needs an indexed product with that exact filename stem")
         owner = re.escape(board["owner"])
-        project = rf"https://github\.com/(users|orgs)/{owner}/projects/{board['number']}(?=[/?#)\s]|$)"
-        if not re.search(project, products[slug], re.I):
-            raise ValueError(f"include the matching GitHub Project URL in products/{slug}.md")
-        tracker = re.escape(board["tracker"])
-        if not re.search(rf"(?<![\w.-]){tracker}(?![\w.-])", products[slug], re.I):
-            raise ValueError(f"include the board's tracker in products/{slug}.md")
+        project = rf"https://github\.com/(users|orgs)/{owner}/projects/{board['number']}/?"
+        if not board_field(products[slug], "GitHub Project", project):
+            raise ValueError(f"set one matching GitHub Project URL in products/{slug}.md as shown in boards.md")
+        if not board_field(products[slug], "Issue tracker", re.escape(board["tracker"])):
+            raise ValueError(f"set one matching Issue tracker in products/{slug}.md as shown in boards.md")
 
 
 def main():
@@ -189,7 +194,8 @@ def main():
         subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", ".ai-os/tests"],
                        cwd=ROOT, check=True, timeout=600)
     except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as error:
-        sys.exit(f"Verification failed. {error}")
+        message = str(error).strip() or "Check the setup and try again"
+        sys.exit(f"Verification failed. {message[0].upper()}{message[1:].rstrip('.')}.")
     if require_brain:
         print("AI OS bundle and brain structure passed. Application tests run separately.")
     else:

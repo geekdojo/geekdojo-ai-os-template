@@ -9,7 +9,7 @@ Generate one private repository from [the template](https://github.com/geekdojo/
 Review the AGPL-3.0 license, permissions, included workflows and organization automations. Use Git, Python 3.10 or newer, GitHub CLI and the CLI for your chosen assistant. Check the active GitHub account privately. Clone only **your own copy** and skip any steps the assistant has completed. Substitute your owner and repository name.
 
 ```sh
-gh repo clone OWNER/team-ai-os
+GH_HOST=github.com gh repo clone OWNER/team-ai-os
 cd team-ai-os
 python3 .ai-os/verify.py
 ```

@@ -9,6 +9,12 @@ const SETUP = 'Start Claude Code in your AI OS root. Run /geekdojo-ai-os:os-setu
 const ACCESS = 'Could not read this project. Check that gh is installed, signed in and allowed to read this GitHub Project.'
 const slug = /^[a-z0-9][a-z0-9._-]*$/i
 
+// A duplicate key loses a colon on round-trip, even if its name was escaped.
+// Keep punctuation and numbers so a fraction rounded to an integer fails too.
+function structure(json: string): string {
+  return json.replace(/"(?:\\.|[^"\\])*"|\s+/g, '')
+}
+
 function valid(board: Board): boolean {
   return !!board && Object.keys(board).sort().join(',') === 'number,owner,product,tracker'
     && typeof board.product === 'string' && slug.test(board.product)
@@ -48,7 +54,9 @@ async function snapshot($: EngineInterface, selection: string): Promise<Snapshot
   let boards: Board[]
   try {
     const path = root.replace(/[\\/]$/, '') + '/.ai-os/boards.json'
-    const config = JSON.parse(await $.fs.read(path))
+    const source = await $.fs.read(path)
+    const config = JSON.parse(source)
+    if (structure(source) !== structure(JSON.stringify(config))) return message(SETUP)
     if (Object.keys(config).join(',') !== 'boards') return message(SETUP)
     boards = config.boards
     if (!Array.isArray(boards) || !boards.length) return message(SETUP)
@@ -67,7 +75,7 @@ async function snapshot($: EngineInterface, selection: string): Promise<Snapshot
     const result = await $.process.run([
       'gh', 'project', 'item-list', String(board.number), '--owner', board.owner,
       '--format', 'json', '--limit', String(LIMIT),
-    ], { timeoutMs: 7000 }) // Keep the read within the command hook's 10-second budget.
+    ], { env: { GH_HOST: 'github.com' }, timeoutMs: 7000 }) // Stay within the command hook's 10-second budget.
     if (result.exitCode !== 0) return message(ACCESS)
     if (result.isStdoutTruncated) return message('The project response was truncated. Open the project in GitHub.')
     const data = JSON.parse(result.stdout) as { items: Item[], totalCount: number }

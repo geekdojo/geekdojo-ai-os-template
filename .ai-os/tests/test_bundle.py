@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import verify
@@ -48,7 +49,8 @@ class BundleTests(unittest.TestCase):
             "programs/delivery.md": "Help [dispatchers](../products/dispatch.md) cover shifts.",
             "products/dispatch.md": (
                 "[Delivery](../programs/delivery.md) [Copy](../decisions/0001-copy.md)\n"
-                "Tracker sample/brain, application sample/dispatch.\n"
+                "- **Issue tracker** — sample/brain\n"
+                "- **Source** — https://github.com/sample/dispatch (main)\n"
             ),
         }
         for name, text in docs.items():
@@ -70,6 +72,16 @@ class BundleTests(unittest.TestCase):
         self.configure()
         self.assertTrue(verify.brain_started(self.root))
         verify.check_brain(self.root)
+
+    def test_failure_identifies_the_incomplete_record(self):
+        self.bundle()
+        self.configure()
+        (self.brain / "engineering-principles.md").write_text("{{FILL}}", encoding="utf-8")
+        with patch.object(verify, "ROOT", self.root), patch.object(sys, "argv", ["verify.py", "--brain"]):
+            with self.assertRaises(SystemExit) as failure:
+                verify.main()
+        self.assertEqual(str(failure.exception),
+                         "Verification failed. Complete the placeholders in engineering-principles.md.")
 
     def test_partial_setup_does_not_fall_back_to_starter(self):
         self.configure()
@@ -103,18 +115,37 @@ class BundleTests(unittest.TestCase):
         product = self.brain / "products/dispatch.md"
         initial = product.read_text(encoding="utf-8")
         for kind in ("orgs", "users"):
-            product.write_text(initial + f"[Backlog](https://github.com/{kind}/sample/projects/7)\n",
+            product.write_text(initial + f"- **GitHub Project** — https://github.com/{kind}/sample/projects/7\n",
                                encoding="utf-8")
             verify.check_brain(self.root)
         for change, message in (({"product": "Dispatch"}, "indexed product"),
                                 ({"product": "other"}, "indexed product"),
                                 ({"owner": "someone"}, "Project URL"),
                                 ({"number": 70}, "Project URL"),
+                                ({"tracker": "sample/dispatch"}, "tracker"),
+                                ({"tracker": "sample/brain-extra"}, "tracker"),
                                 ({"tracker": "sample/app"}, "tracker")):
             with self.subTest(change=change):
                 connect(**change)
                 with self.assertRaisesRegex(ValueError, message):
                     verify.check_brain(self.root)
+
+    def test_board_requires_one_explicit_tracker_and_project(self):
+        self.configure()
+        board = {"product": "dispatch", "owner": "sample", "number": 7, "tracker": "sample/brain"}
+        (self.root / ".ai-os/boards.json").write_text(json.dumps({"boards": [board]}), encoding="utf-8")
+        product = self.brain / "products/dispatch.md"
+        fields = product.read_text(encoding="utf-8") + "- **GitHub Project** — https://github.com/users/sample/projects/7\n"
+        for invalid in (
+            fields.replace("sample/brain", "sample/brain-old"),
+            fields.replace("**Issue tracker**", "**Old tracker**"),
+            fields.replace("**GitHub Project**", "**Old board**"),
+            fields + "- **Issue tracker** — sample/dispatch\n",
+            fields + "- **GitHub Project** — https://github.com/users/sample/projects/8\n",
+        ):
+            with self.subTest(brief=invalid), self.assertRaises(ValueError):
+                product.write_text(invalid, encoding="utf-8")
+                verify.check_brain(self.root)
 
     def test_shared_plugin_and_seven_skills(self):
         self.bundle()

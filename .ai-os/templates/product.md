@@ -9,7 +9,9 @@
 
 ## Where work lives
 
-- **Issue tracker** — {{FILL}} Record its full URL or `OWNER/REPO`, who prioritizes it and the GitHub Project URL if connected. Identify the source of current state.
+- **Issue tracker** — {{FILL}} Use only the plain OWNER/REPO slug.
+- **GitHub Project** — {{FILL}} Use only the base Project URL as shown in `.ai-os/boards.md`, or write Pending.
+- **Priorities** — {{FILL}} Who prioritizes work? Where does the team check its current state?
 - **Private evidence** — {{FILL}} Where can authorized reviewers find redacted plans, findings and test results?
 - **Application repositories** — {{FILL}} Repeat the following section for each codebase. A story may live in a different repository from the code it changes.
 

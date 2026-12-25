@@ -3,6 +3,7 @@
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -124,6 +125,12 @@ class BoardTests(unittest.TestCase):
             self.assertNotIn("private detail", result)
             self.assertNotIn("sensitive log", result)
         self.assertEqual(self.path.read_bytes(), original)
+
+    def test_host_is_scoped_to_the_board_read(self):
+        with patch.dict(os.environ, GH_HOST="other.invalid"):
+            self.invoke()
+            self.assertEqual(self.gh.call_args.kwargs.get("env", {}).get("GH_HOST"), "github.com")
+            self.assertEqual(os.environ["GH_HOST"], "other.invalid")
 
     def test_bounded_rows_and_missing_metadata(self):
         self.respond([], 0)
