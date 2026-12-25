@@ -5,8 +5,8 @@ Run this from a trusted copy of the helper, outside the PR worktree. It uses the
 Record the target branch and its **tip** and the full PR **head** before review. For example, inspect both sources and resolve any discrepancy.
 
 ```sh
-gh pr view 7 --repo OWNER/REPO --json baseRefName,baseRefOid,headRefOid,state
-gh api repos/OWNER/REPO/git/ref/heads/main --jq .object.sha
+GH_HOST=github.com gh pr view 7 --repo OWNER/REPO --json baseRefName,baseRefOid,headRefOid,state
+gh api --hostname github.com repos/OWNER/REPO/git/ref/heads/main --jq .object.sha
 ```
 
 After an independent review, substitute the two recorded 40-character IDs below. Keep the reviewed values fixed even if GitHub now shows different ones.
