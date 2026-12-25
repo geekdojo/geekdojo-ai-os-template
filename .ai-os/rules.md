@@ -16,6 +16,8 @@ A builder cannot count as a fresh reviewer. In a small team the independent revi
 
 ## Check the three addresses
 
+This starter targets GitHub.com. Confirm the account and owner before acting. Scope each GitHub CLI call to `github.com` using `--hostname` where supported or `GH_HOST=github.com` for that process only. Do the same for reads, retries and writes. Stop if the host or account is uncertain.
+
 - **AI OS** is the private home of the plugin, shared process and brain. Start at the owner-selected Git root. Read [the index](knowledge/index.md), [principles](knowledge/engineering-principles.md), exceptions and the appropriate records in [the tree](knowledge/programs.md). A cached plugin provides instructions only. Carry the trusted root and revision to every worker and reviewer.
 - **Tracker** is the GitHub repository that holds the issue. It may be the AI OS repository. A [Project](boards.md) shows and prioritizes these issues. Creation, linking, project changes and publication are separate actions that need owner permission. Read the live state before handoff.
 - **Application** is the separate repository named in the product brief. Verify its identity before writing. Keep code, tests, CI, worktrees, reviews, release and rollback there. The brain's CI proves nothing about application behavior. Never expose private context through an application's PR, issue, logs or commits.

@@ -3,6 +3,7 @@
 import argparse
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -68,7 +69,8 @@ def row(item):
 def snapshot(board):
     command = ["gh", "project", "item-list", str(board["number"]), "--owner", board["owner"],
                "--format", "json", "--limit", str(LIMIT)]
-    result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+    result = subprocess.run(command, env={**os.environ, "GH_HOST": "github.com"},
+                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                             stderr=subprocess.DEVNULL, check=True, timeout=30)
     data = json.loads(result.stdout, object_pairs_hook=unique_object)
     if not isinstance(data, dict) or not isinstance(data.get("items"), list):

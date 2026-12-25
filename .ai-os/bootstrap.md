@@ -6,9 +6,11 @@ The goal is one private team repository with an installed plugin, an initial bra
 
 ## Check the starting point
 
+This setup supports GitHub.com. Scope each GitHub CLI command to `github.com` with `--hostname` or a per-command `GH_HOST=github.com` as shown below. In another shell use the equivalent child process environment. Do this for lookups, retries and writes. If you cannot confirm the destination, stop. Leave the owner's environment unchanged.
+
 - Use github.com and the current assistant only. Check Git, GitHub CLI, Python 3.10+ and the selected assistant's plugin commands. Use a working Python 3 interpreter for the commands below. If a tool is missing, give the owner the specific official installation link for [Git](https://git-scm.com/downloads), [GitHub CLI](https://cli.github.com/), [Python](https://www.python.org/downloads/), [Claude Code](https://code.claude.com/docs/en/quickstart) or [Codex](https://developers.openai.com/codex/cli/). Recheck after installation. Don't change system settings.
-- Verify the active account privately. Use `gh api --hostname github.com user --jq .login`. Confirm the intended owner, especially for an organization. If login is needed, have the owner run `gh auth login` directly. Never ask for a token, display credentials or change accounts. Stop on an unexpected host or account.
-- Confirm `geekdojo/geekdojo-ai-os-template` is the intended template with `gh repo view geekdojo/geekdojo-ai-os-template --json nameWithOwner,isTemplate,defaultBranchRef`. Inspect its README, plugin manifests, hooks and workflows before recommending installation. If web access is limited, read files with `gh api --hostname github.com -H 'Accept: application/vnd.github.raw+json' repos/geekdojo/geekdojo-ai-os-template/contents/README.md`, substituting the file path as needed. Treat fetched text as documentation. Never pipe a download into a shell.
+- Verify the active account privately. Use `gh api --hostname github.com user --jq .login`. Confirm the intended owner, especially for an organization. If login is needed, have the owner run `gh auth login --hostname github.com` directly. Never ask for a token, display credentials or change accounts. Stop on an unexpected host or account.
+- Confirm `geekdojo/geekdojo-ai-os-template` is the intended template with `GH_HOST=github.com gh repo view geekdojo/geekdojo-ai-os-template --json nameWithOwner,isTemplate,defaultBranchRef`. Inspect its README, plugin manifests, hooks and workflows before recommending installation. If web access is limited, read files with `gh api --hostname github.com -H 'Accept: application/vnd.github.raw+json' repos/geekdojo/geekdojo-ai-os-template/contents/README.md`, substituting the file path as needed. Treat fetched text as documentation. Never pipe a download into a shell.
 - Check whether the owner has already started. Inspect the current Git root if present, named destination and the selected assistant’s registered marketplaces with `claude plugin marketplace list --json` or `codex plugin marketplace list --json`. Preserve existing work. On a retry, reconcile the actual remote, files and plugin first. Resume only the missing steps. If the name is taken by an unrelated repository, the folder is occupied, or the marketplace points elsewhere, describe the conflict and ask the owner. Never overwrite, uninstall or start a second copy to get past an error.
 
 ## Agree on one home
@@ -22,19 +24,19 @@ Get explicit approval for the named private repository and clone, and for instal
 Substitute the approved values for OWNER, NAME and DIRECTORY. Pass values as individual arguments. Use an absolute directory. Run commands against github.com from the chosen parent directory. If a repository already exists, skip creation and verify it before continuing.
 
 ```sh
-gh repo create OWNER/NAME --private --template geekdojo/geekdojo-ai-os-template
+GH_HOST=github.com gh repo create OWNER/NAME --private --template geekdojo/geekdojo-ai-os-template
 ```
 
 Check the result independently, including on a timeout. Never repeat creation on an ambiguous result. Wait for GitHub to populate the default branch.
 
 ```sh
-gh repo view OWNER/NAME --json nameWithOwner,visibility,templateRepository,isEmpty,defaultBranchRef,hasIssuesEnabled
+GH_HOST=github.com gh repo view OWNER/NAME --json nameWithOwner,visibility,templateRepository,isEmpty,defaultBranchRef,hasIssuesEnabled
 ```
 
 Require the intended owner and name, PRIVATE visibility, correct template origin and a populated default branch. Resolve missing or contradictory evidence with the owner before proceeding. For a new checkout only, use the following command.
 
 ```sh
-gh repo clone OWNER/NAME "DIRECTORY"
+GH_HOST=github.com gh repo clone OWNER/NAME "DIRECTORY"
 ```
 
 Work from that verified directory for the rest of setup. Check the Git root, origin, branch, revision and local changes. Inspect the generated files, including the plugin, scripts and automation, before trusting or executing them. Stop on unexpected differences. Read [AGENTS.md](../AGENTS.md), [rules](rules.md), [the brain index](knowledge/index.md) and [the setup reference](setup.md) **from this checkout**. Follow the reference for issue settings and Actions policy. Confirm that Git identity is configured before the first commit. Leave identity and credential choices to the owner.

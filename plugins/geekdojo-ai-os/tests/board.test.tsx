@@ -15,6 +15,7 @@ const pane = {
 async function start($: Engine, on: On) {
   const mock = {
     reads: [] as string[], calls: [] as string[][], commands: [] as string[],
+    hosts: [] as (string | undefined)[],
     config: JSON.stringify({ boards: [board] }),
     stdout: JSON.stringify({ items: [issue], totalCount: 1 }),
     exitCode: 0, truncated: false, placed: true,
@@ -31,6 +32,7 @@ async function start($: Engine, on: On) {
   })
   on('process.run', (_, e) => {
     mock.calls.push([...e.argv])
+    mock.hosts.push(e.init?.env?.GH_HOST)
     return { value: { exitCode: mock.exitCode, stdout: mock.stdout, stderr: 'sensitive log', isStdoutTruncated: mock.truncated, isStderrTruncated: false } }
   })
   await $.session.start({ cwd: '/workspace/our brain', surface: 'desktop', isInteractive: true })
@@ -53,6 +55,7 @@ test('only an explicit request reads the file and project, then draws both surfa
   expect(await run($)).toContain('Showing 1 of 1')
   expect(mock.reads).toEqual(['/workspace/our brain/.ai-os/boards.json'])
   expect(mock.calls).toEqual([['gh', 'project', 'item-list', '3', '--owner', 'example', '--format', 'json', '--limit', '100']])
+  expect(mock.hosts).toEqual(['github.com'])
   for (const surface of ['desktop', 'terminal'] as const) {
     const ui = await $.ui.mount({ ...pane, surface })
     const lines = (await ui.findAll({ type: 'Text' })).map(node => node.text)
@@ -87,6 +90,24 @@ test('missing, malformed or ambiguous settings never run a command', async ($, o
     expect(await run($)).toContain('Check the product')
   }
   expect(mock.calls).toEqual([])
+})
+
+test('duplicate keys and non-integer JSON numbers never reach gh', async ($, on) => {
+  const mock = await start($, on)
+  const valid = mock.config
+  for (const config of [
+    valid.replace('{', '{"boards":[],'),
+    valid.replace('{', '{"bo\\u0061rds":[],'),
+    valid.replace('"number":3', '"number":8,"number":3'),
+    valid.replace('"number":3', '"number":8,"n\\u0075mber":3'),
+    valid.replace(':3', ':3.0'), valid.replace(':3', ':3e0'), valid.replace(':3', ':3.0000000000000001'),
+  ]) {
+    mock.config = config
+    expect(await run($)).toContain('os-setup')
+  }
+  expect(mock.calls).toEqual([])
+  mock.config = JSON.stringify({ boards: [board] }, null, 2).replace('"number"', '"n\\u0075mber"')
+  expect(await run($)).toContain('Showing 1 of 1')
 })
 
 test('access failures and incomplete data do not leak raw output or claim an empty board', async ($, on) => {

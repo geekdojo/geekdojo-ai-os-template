@@ -9,7 +9,7 @@ Give each new coding session the same product context and a shared process for d
 
 ## Get started
 
-1. [Create a GitHub account](https://github.com/signup) if needed. [Install GitHub CLI](https://cli.github.com/), run `gh auth login` and sign in.
+1. [Create a GitHub account](https://github.com/signup) if needed. [Install GitHub CLI](https://cli.github.com/), run `gh auth login` and sign in to **GitHub.com**.
 2. Install [Claude Code](https://code.claude.com/docs/en/quickstart) or [Codex CLI](https://developers.openai.com/codex/cli/). Open it in the folder where you keep your projects.
 3. Paste this prompt into the assistant.
 
