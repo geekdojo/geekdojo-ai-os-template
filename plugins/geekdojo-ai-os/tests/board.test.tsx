@@ -69,7 +69,7 @@ test('only an explicit request reads the file and project, then draws both surfa
 test('selects the requested product and leaves unknown products offline', async ($, on) => {
   const mock = await start($, on)
   mock.config = JSON.stringify({ boards: [board, { ...board, product: 'mobile', number: 11 }] })
-  expect(await run($, 'Dispatch')).toContain('dispatch, mobile')
+  expect(await run($, 'Dispatch')).toContain('dispatch, mobile.')
   expect(mock.calls).toHaveLength(0)
   expect(await run($, 'dispatch')).toContain('Run /ai-os-board dispatch to refresh.')
   await run($, 'mobile')

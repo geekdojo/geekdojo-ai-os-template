@@ -69,7 +69,7 @@ async function snapshot($: EngineInterface, selection: string): Promise<Snapshot
 
   const board = selection ? boards.find(one => one.product === selection) : boards[0]
   const choices = boards.map(one => one.product).join(', ')
-  if (!board) return message('Use /ai-os-board with one of these products — ' + choices)
+  if (!board) return message('Use /ai-os-board with one of these products — ' + choices + '.')
   const heading = board.product + ' · ' + board.owner + ' project ' + board.number + ' · ' + board.tracker
   try {
     const result = await $.process.run([

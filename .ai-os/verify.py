@@ -59,8 +59,8 @@ def check_bundle(root):
         read(root, name)
     check_boards(metadata(root, ".ai-os/boards.json"))
     hooks = metadata(root, f"plugins/{PLUGIN}/hooks/hooks.json")
-    if "./register.tsx" not in hooks.get("modules", []):
-        raise ValueError("expected the Claude Code board module")
+    if hooks.get("modules") != ["./register.tsx"]:
+        raise ValueError("list only ./register.tsx in the Claude Code board module array in hooks/hooks.json")
     versions = set()
     for host, (catalog_file, source) in CATALOGS.items():
         catalog = metadata(root, catalog_file)

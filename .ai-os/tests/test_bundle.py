@@ -158,6 +158,14 @@ class BundleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "create-story"):
             verify.check_bundle(self.root)
 
+    def test_board_hook_requires_one_module_in_an_array(self):
+        self.bundle()
+        path = self.plugin / "hooks/hooks.json"
+        for modules in (None, "./register.tsx", [], ["./register.tsx", "./other.tsx"]):
+            with self.subTest(modules=modules), self.assertRaisesRegex(ValueError, "board module"):
+                path.write_text(json.dumps({"modules": modules}), encoding="utf-8")
+                verify.check_bundle(self.root)
+
     def test_catalog_and_version_must_agree(self):
         self.bundle()
         for file, patch in (
