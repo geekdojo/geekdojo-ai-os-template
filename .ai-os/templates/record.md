@@ -7,7 +7,7 @@ Keep a private copy outside every reviewed application worktree so updating evid
 - Full tracker URL, parent if applicable, program, product, decision owner, manager and builder
 - Brain revision, product brief, rule IDs, exceptions and decision references used for the plan
 - Target application repository, base branch, full start revision and reserved worktree for each change
-- [Plan](plan.md) version, rationale, paths, exclusions, recovery and risk
+- [Plan](plan.md) version, rationale, paths, exclusions, recovery and [review size](../rules.md#choose-how-much-review-a-change-needs)
 - Independent plan objections and dispositions
 - Human plan approval reference, time and approved version
 
@@ -31,7 +31,7 @@ Use PASS, FAIL or NOT RUN with reason for every case. Record the test count and 
 | Finding ID | Evidence and impact | Blocking? | Owner and resolution | Rechecked on |
 | --- | --- | --- | --- | --- |
 
-Retain earlier rounds as history. On a revision change start another round. Carry unresolved findings forward.
+Retain earlier rounds as history. A revision with fixes starts another round. Stop after three. Carry unresolved findings forward.
 
 ## Handoff
 

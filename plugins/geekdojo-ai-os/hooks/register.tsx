@@ -5,8 +5,26 @@ const ROOT = { plugin: 'geekdojo-ai-os', key: 'root' } as const
 const SNAPSHOT = { plugin: 'geekdojo-ai-os', key: 'snapshot' } as const
 const PANE = 'ai-os-board'
 const LIMIT = 100
-const SETUP = 'Start Claude Code in your AI OS root. Run /geekdojo-ai-os:os-setup to connect a GitHub Project in .ai-os/boards.json.'
-const ACCESS = 'Could not read this project. Check that gh is installed, signed in and allowed to read this GitHub Project.'
+// Leave out finished work, which would fill the first hundred on a busy project. Keep it in step with .ai-os/boards.py.
+const QUERY = `query($owner: String!, $number: Int!) { repositoryOwner(login: $owner) { ... on ProjectV2Owner {
+  projectV2(number: $number) { items(first: 100, query: "-is:closed -status:Shipped,Dropped,Done") { totalCount nodes {
+    content { type: __typename
+      ... on DraftIssue { title }
+      ... on Issue { number title repository { nameWithOwner } assignees(first: 5) { nodes { login } } }
+      ... on PullRequest { number title repository { nameWithOwner } } }
+    status: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
+} } } } } }`
+const SETUP = 'Start Claude Code in your AI OS root. Ask it to connect a GitHub Project in .ai-os/boards.json.'
+const ACCESS = "Could not read this project. GitHub's hourly limit may be used up, so try again later. If it still fails, check that gh is installed, signed in and allowed to read this GitHub Project."
+// The refusals a person can do something about, by the name GitHub gives them. Keep them in step with .ai-os/boards.py.
+const NO_ANSWER = 'gh got no answer from GitHub. Check that it is installed and signed in and that this session can go online.'
+const USED_UP = "GitHub's hourly limit for this account is used up. It resets within the hour."
+const REFUSALS = new Map([
+  ['RATE_LIMIT', USED_UP],
+  ['RATE_LIMITED', USED_UP],
+  ['INSUFFICIENT_SCOPES', 'GitHub CLI has no access to Projects yet. The person signed in can run gh auth refresh -h github.com -s project and approve it.'],
+  ['NOT_FOUND', 'This account cannot open that on GitHub. Check the owner and number in .ai-os/boards.json, then ask the owner for access.'],
+])
 const slug = /^[a-z0-9][a-z0-9._-]*$/i
 
 // A duplicate key loses a colon on round-trip, even if its name was escaped.
@@ -33,18 +51,32 @@ function display(value: unknown, fallback: string): string {
 }
 
 type Item = {
-  content?: { type?: string, repository?: string, number?: number, title?: string }
-  title?: string
-  status?: string
+  content?: {
+    type?: string, repository?: { nameWithOwner?: string }, number?: number, title?: string
+    assignees?: { nodes?: { login?: string }[] }
+  }
+  status?: { name?: string }
 }
 
 function row(item: Item): string {
   const issue = item?.content
-  const repo = display(issue?.repository, '')
+  const repo = display(issue?.repository?.nameWithOwner, '')
   const ref = repo && issue && Number.isSafeInteger(issue.number) && Number(issue.number) > 0
     ? repo + '#' + issue.number
     : issue?.type === 'DraftIssue' ? 'Draft' : 'No issue reference'
-  return [ref, display(issue?.title ?? item?.title, 'Untitled'), display(item?.status, 'No status')].join(' · ')
+  const people = (issue?.assignees?.nodes ?? []).map(one => display(one?.login, '')).filter(Boolean).join(', ')
+  return [ref, display(issue?.title, 'Untitled'), display(item?.status?.name, 'No status'), people].filter(Boolean).join(' · ')
+}
+
+// Name a refusal that someone can act on. Never repeat the answer itself.
+function refusal(answer: string): string {
+  if (!answer.trim()) return NO_ANSWER
+  try {
+    const kinds = (JSON.parse(answer).errors as { type: string }[]).map(one => one.type)
+    return REFUSALS.get(kinds.find(kind => REFUSALS.has(kind)) ?? '') ?? ACCESS
+  } catch {
+    return ACCESS
+  }
 }
 
 async function snapshot($: EngineInterface, selection: string): Promise<Snapshot> {
@@ -73,17 +105,19 @@ async function snapshot($: EngineInterface, selection: string): Promise<Snapshot
   const heading = board.product + ' · ' + board.owner + ' project ' + board.number + ' · ' + board.tracker
   try {
     const result = await $.process.run([
-      'gh', 'project', 'item-list', String(board.number), '--owner', board.owner,
-      '--format', 'json', '--limit', String(LIMIT),
-    ], { env: { GH_HOST: 'github.com' }, timeoutMs: 7000 }) // Stay within the command hook's 10-second budget.
-    if (result.exitCode !== 0) return message(ACCESS)
+      'gh', 'api', 'graphql', '-f', 'query=' + QUERY, '-f', 'owner=' + board.owner, '-F', 'number=' + board.number,
+    ], {
+      env: { GH_HOST: 'github.com', CLICOLOR_FORCE: '0', NO_COLOR: '1' }, // Color would break the JSON.
+      timeoutMs: 7000, // Stay within the command hook's 10-second budget.
+    })
+    if (result.exitCode !== 0) return message(refusal(result.stdout))
     if (result.isStdoutTruncated) return message('The project response was truncated. Open the project in GitHub.')
-    const data = JSON.parse(result.stdout) as { items: Item[], totalCount: number }
-    if (!Array.isArray(data.items) || !Number.isSafeInteger(data.totalCount) || data.totalCount < data.items.length) {
-      return message('Unexpected project data. Check the GitHub CLI version and try again.')
+    const data = JSON.parse(result.stdout).data?.repositoryOwner?.projectV2?.items as { nodes: Item[], totalCount: number } | undefined
+    if (!data || !Array.isArray(data.nodes) || !Number.isSafeInteger(data.totalCount) || data.totalCount < data.nodes.length) {
+      return message('Unexpected project data. Check the owner in .ai-os/boards.json and the GitHub CLI version, then try again.')
     }
-    const rows = data.items.slice(0, LIMIT).map(row)
-    const count = 'Showing ' + rows.length + ' of ' + data.totalCount + ' items in project order.'
+    const rows = data.nodes.slice(0, LIMIT).map(row)
+    const count = 'Showing ' + rows.length + ' of ' + data.totalCount + ' open items in project order.'
     const refresh = 'Run /ai-os-board ' + board.product + ' to refresh.'
     const more = boards.length > 1 ? ' Products — ' + choices : ''
     return { heading, rows, note: count + ' ' + refresh + more }

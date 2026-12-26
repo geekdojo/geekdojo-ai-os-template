@@ -56,8 +56,9 @@ scheduler has no access to implicit dependencies, symlink targets or live locks.
    released the scope. An unresolved blocker never counts as landed.
 3. Treat `START` as a proposal. The command only reads the supplied file. It
    cannot grant permission or reserve work. Confirm the human's scope, recheck
-   ownership and record the claim before dispatching each child to its own
-   session and worktree. Retain the human plan gate before implementation.
+   ownership and mark it `active` before dispatching each child to its own
+   session and worktree. The child claims its issue on the board as its first
+   step. Retain the human plan gate before implementation.
 4. On a report or scope change, check the integration commit and applicable
    evidence against the tracker. Verify the release still works between
    features. Rebuild the snapshot. If the evidence is missing, keep dependents

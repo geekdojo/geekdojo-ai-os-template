@@ -13,10 +13,31 @@ sys.dont_write_bytecode = True
 from schedule import unique_object
 
 LIMIT = 100
+# Leave out finished work, which would fill the first hundred on a busy project. Only an older board has Done.
+ITEMS = """query($owner: String!, $number: Int!) { repositoryOwner(login: $owner) { ... on ProjectV2Owner {
+  projectV2(number: $number) { items(first: 100, query: "-is:closed -status:Shipped,Dropped,Done") { totalCount nodes {
+    content { type: __typename
+      ... on DraftIssue { title }
+      ... on Issue { number title repository { nameWithOwner } assignees(first: 5) { nodes { login } } }
+      ... on PullRequest { number title repository { nameWithOwner } } }
+    status: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
+} } } } } }"""
 OWNER = r"[A-Za-z0-9][A-Za-z0-9-]*"
 PRODUCT = r"[A-Za-z0-9][A-Za-z0-9._-]*"
 TRACKER = OWNER + r"/[A-Za-z0-9._-]+"
 CONTROLS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069\ud800-\udfff]")
+
+
+# The refusals a person can do something about, by the name GitHub gives them. The plugin says the same.
+NO_ANSWER = "gh got no answer from GitHub. Check that it is installed and signed in and that this session can go online."
+USED_UP = "GitHub's hourly limit for this account is used up. It resets within the hour."
+REFUSALS = {
+    "RATE_LIMIT": USED_UP, "RATE_LIMITED": USED_UP,
+    "INSUFFICIENT_SCOPES": "GitHub CLI has no access to Projects yet. The person signed in can run "
+                           "gh auth refresh -h github.com -s project and approve it.",
+    "NOT_FOUND": "This account cannot open that on GitHub. Check the owner and number in .ai-os/boards.json, then "
+                 "ask the owner for access.",
+}
 
 
 def valid_number(value, minimum=1):
@@ -45,6 +66,40 @@ def validate(config):
     return config["boards"]
 
 
+def load(script):
+    """Read the board list of the checkout that holds this script."""
+    # Resolve the checkout root first so a linked .ai-os cannot select another project.
+    script = Path(script).absolute()
+    path = script.parents[1].resolve() / ".ai-os/boards.json"
+    if script.is_symlink() or path.resolve() != path or not path.is_file():
+        raise ValueError("missing or redirected board config")
+    return validate(json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object))
+
+
+def graphql(query, **variables):
+    """Send one request to github.com. Values travel as JSON and never as part of the command."""
+    result = subprocess.run(["gh", "api", "graphql", "--input", "-"],
+                            input=json.dumps({"query": query, "variables": variables}).encode(),
+                            env={**os.environ, "GH_HOST": "github.com", "CLICOLOR_FORCE": "0", "NO_COLOR": "1"},
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True, timeout=30)
+    answer = json.loads(result.stdout, object_pairs_hook=unique_object)
+    if isinstance(answer, dict) and answer.get("errors"):
+        raise subprocess.CalledProcessError(1, "gh", result.stdout)
+    return answer["data"]
+
+
+def refusal(error):
+    """Name a refusal that someone can act on. Never repeat the answer itself."""
+    answer = getattr(error, "stdout", None)
+    if not answer:
+        return NO_ANSWER
+    try:
+        kinds = [one["type"] for one in json.loads(answer)["errors"]]
+    except (KeyError, TypeError, ValueError):
+        return None
+    return next((REFUSALS[kind] for kind in kinds if kind in REFUSALS), None)
+
+
 def display(value, fallback):
     """Titles and custom field values may contain terminal controls or line breaks."""
     line = CONTROLS.sub(" ", value).strip() if isinstance(value, str) else ""
@@ -55,27 +110,28 @@ def row(item):
     item = item if isinstance(item, dict) else {}
     content = item.get("content")
     content = content if isinstance(content, dict) else {}
-    repo = display(content.get("repository"), "")
+    repo, status = content.get("repository"), item.get("status")
+    repo = display(repo.get("nameWithOwner") if isinstance(repo, dict) else None, "")
+    status = status.get("name") if isinstance(status, dict) else None
     if repo and valid_number(content.get("number")):
         ref = f"{repo}#{content['number']}"
     else:
         ref = "Draft" if content.get("type") == "DraftIssue" else "No issue reference"
-    title = content.get("title")
-    if title is None:
-        title = item.get("title")
-    return " · ".join((ref, display(title, "Untitled"), display(item.get("status"), "No status")))
+    people = content.get("assignees")
+    people = people.get("nodes") if isinstance(people, dict) else None
+    people = [display(one.get("login"), "") for one in people if isinstance(one, dict)] if isinstance(people, list) else []
+    return " · ".join(filter(None, (ref, display(content.get("title"), "Untitled"), display(status, "No status"),
+                                    ", ".join(filter(None, people)))))
 
 
 def snapshot(board):
-    command = ["gh", "project", "item-list", str(board["number"]), "--owner", board["owner"],
-               "--format", "json", "--limit", str(LIMIT)]
-    result = subprocess.run(command, env={**os.environ, "GH_HOST": "github.com"},
-                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                            stderr=subprocess.DEVNULL, check=True, timeout=30)
-    data = json.loads(result.stdout, object_pairs_hook=unique_object)
-    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+    try:
+        data = graphql(ITEMS, owner=board["owner"], number=board["number"])["repositoryOwner"]["projectV2"]["items"]
+        items = data["nodes"]
+    except (KeyError, TypeError) as error:
+        raise ValueError("expected project items") from error
+    if not isinstance(items, list):
         raise ValueError("expected an items array")
-    items = data["items"]
     if not valid_number(data.get("totalCount"), minimum=len(items)):
         raise ValueError("invalid project count")
     return [row(item) for item in items[:LIMIT]], data["totalCount"]
@@ -86,38 +142,34 @@ def main(argv=None):
     parser.add_argument("product", nargs="?", help="product slug in .ai-os/boards.json")
     args = parser.parse_args(argv)
     try:
-        # Resolve the checkout root first so a linked .ai-os cannot select another project.
-        script = Path(__file__).absolute()
-        path = script.parents[1].resolve() / ".ai-os/boards.json"
-        if script.is_symlink() or path.resolve() != path or not path.is_file():
-            raise ValueError("missing or redirected board config")
-        boards = validate(json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object))
+        boards = load(__file__)
     except (OSError, ValueError, RuntimeError):
-        print("Check .ai-os/boards.json or run os-setup to connect a project.", file=sys.stderr)
+        print("Check .ai-os/boards.json, or ask your assistant to connect a GitHub Project.", file=sys.stderr)
         return 1
     if not boards:
-        print("No board configured. Run os-setup to connect a GitHub Project.", file=sys.stderr)
+        print("No board configured. Ask your assistant to connect a GitHub Project.", file=sys.stderr)
         return 1
     choices = ", ".join(b["product"] for b in boards)
     product = (args.product or "").strip() or boards[0]["product"]
     board = next((b for b in boards if b["product"] == product), None)
     if board is None:
-        print(f"Unknown product. Choose one of {choices}.", file=sys.stderr)
+        print(f"That product has no board here. Choose one of {choices}.", file=sys.stderr)
         return 1
     try:
         rows, total = snapshot(board)
-    except (OSError, subprocess.SubprocessError):
-        print("No current snapshot. Check that gh is installed, signed in and allowed to read this project.",
-              file=sys.stderr)
+    except (OSError, subprocess.SubprocessError) as error:
+        print("No current snapshot.", refusal(error) or "GitHub's hourly limit may be used up, so try again later. If "
+              "it still fails, check that gh is installed, signed in and allowed to read this project.", file=sys.stderr)
         return 1
     except (ValueError, RecursionError):
-        print("Unexpected project data. Check the GitHub CLI version and try again.", file=sys.stderr)
+        print("Unexpected project data. Check the owner in .ai-os/boards.json and the GitHub CLI version, then try again.",
+              file=sys.stderr)
         return 1
 
     print(f"{product} · {board['owner']} project {board['number']} · {board['tracker']}")
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     more = f" Products — {choices}" if len(boards) > 1 else ""
-    print(f"Showing {len(rows)} of {total} items in project order. Snapshot from {stamp}. "
+    print(f"Showing {len(rows)} of {total} open items in project order. Snapshot from {stamp}. "
           f"Run python3 .ai-os/boards.py {product} to refresh.{more}")
     for line in rows:
         print(line)

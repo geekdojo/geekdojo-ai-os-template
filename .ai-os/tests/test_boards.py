@@ -17,9 +17,10 @@ import boards
 BOARD = {"product": "dispatch", "owner": "example", "number": 3, "tracker": "example/ai-os"}
 MOBILE = dict(BOARD, product="mobile", number=11)
 ISSUE = {
-    "content": {"type": "Issue", "repository": "example/ai-os", "number": 23,
-                "title": "[Story] List late deliveries", "body": "private detail"},
-    "status": "In progress",
+    "content": {"type": "Issue", "repository": {"nameWithOwner": "example/ai-os"}, "number": 23,
+                "title": "[Story] List late deliveries", "body": "private detail",
+                "assignees": {"nodes": [{"login": "maya"}]}},
+    "status": {"name": "In progress"},
 }
 
 
@@ -44,7 +45,8 @@ class BoardTests(unittest.TestCase):
         self.path.write_text(json.dumps({"boards": entries}), encoding="utf-8")
 
     def respond(self, items, total):
-        payload = json.dumps({"items": items, "totalCount": total})
+        page = {"nodes": items, "totalCount": total}
+        payload = json.dumps({"data": {"repositoryOwner": {"projectV2": {"items": page}}}})
         self.gh.return_value = subprocess.CompletedProcess([], 0, payload, "sensitive log")
 
     def invoke(self, *args, success=True):
@@ -58,7 +60,7 @@ class BoardTests(unittest.TestCase):
     def test_pending_setup_and_unknown_selection_stay_offline(self):
         self.configure()
         boards.validate({"boards": []})
-        self.assertIn("os-setup", self.invoke(success=False))
+        self.assertIn("Ask your assistant to connect", self.invoke(success=False))
         self.configure(BOARD, MOBILE)
         self.assertIn("dispatch, mobile", self.invoke("unknown", success=False))
         self.gh.assert_not_called()
@@ -109,17 +111,22 @@ class BoardTests(unittest.TestCase):
     def test_only_selected_project_is_read(self):
         self.configure(BOARD, MOBILE)
         original = self.path.read_bytes()
-        for args, number in [((), "3"), (("mobile",), "11")]:
+        for args, number in [((), 3), (("mobile",), 11)]:
             self.gh.reset_mock()
             result = self.invoke(*args)
             self.gh.assert_called_once()
-            cmd = self.gh.call_args.args[0]
-            self.assertEqual(cmd, ["gh", "project", "item-list", number, "--owner", "example",
-                                   "--format", "json", "--limit", "100"])
+            self.assertEqual(self.gh.call_args.args[0], ["gh", "api", "graphql", "--input", "-"])
+            sent = json.loads(self.gh.call_args.kwargs["input"])
+            self.assertEqual(sent["variables"], {"owner": "example", "number": number})
+            self.assertIn('items(first: 100, query: "-is:closed -status:Shipped,Dropped,Done")', sent["query"])
+            # Without these two every story would look free.
+            self.assertIn("assignees(first: 5) { nodes { login } }", sent["query"])
+            self.assertIn('fieldValueByName(name: "Status")', sent["query"])
+            self.assertNotIn("mutation", sent["query"])
             self.assertFalse(self.gh.call_args.kwargs.get("shell", False))
             self.assertEqual(self.gh.call_args.kwargs["timeout"], 30)
             self.assertIn(f"example project {number} · example/ai-os", result)
-            self.assertIn("example/ai-os#23 · [Story] List late deliveries · In progress", result)
+            self.assertIn("example/ai-os#23 · [Story] List late deliveries · In progress · maya\n", result)
             self.assertIn("Showing 1 of 1", result)
             self.assertIn("refresh", result)
             self.assertNotIn("private detail", result)
@@ -127,22 +134,26 @@ class BoardTests(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(), original)
 
     def test_host_is_scoped_to_the_board_read(self):
-        with patch.dict(os.environ, GH_HOST="other.invalid"):
+        with patch.dict(os.environ, GH_HOST="other.invalid", CLICOLOR_FORCE="1"):
             self.invoke()
-            self.assertEqual(self.gh.call_args.kwargs.get("env", {}).get("GH_HOST"), "github.com")
+            sent = self.gh.call_args.kwargs.get("env", {})
+            self.assertEqual(sent.get("GH_HOST"), "github.com")
+            # Color would break the JSON.
+            self.assertEqual((sent.get("CLICOLOR_FORCE"), sent.get("NO_COLOR")), ("0", "1"))
             self.assertEqual(os.environ["GH_HOST"], "other.invalid")
 
     def test_bounded_rows_and_missing_metadata(self):
         self.respond([], 0)
         self.assertIn("Showing 0 of 0", self.invoke())
         items = [
-            {"content": {"type": "PullRequest", "repository": "example/app",
+            {"content": {"type": "PullRequest", "repository": {"nameWithOwner": "example/app"},
                          "number": 7, "title": "Build\nchange"}},
             {"content": {"type": "DraftIssue", "title": "Test options"}},
-            {"title": "Restricted item"}, {"content": None},
-            {"title": "x" * 200, "status": "\x1b[31mDone\u2028\u202e\ud800"},
+            {"content": {"title": "Restricted item"}}, {"content": None},
+            {"content": {"title": "x" * 200}, "status": {"name": "\x1b[31mDone\u2028\u202e\ud800"}},
+            {"content": {"title": "Odd name", "assignees": {"nodes": [{"login": "sam\x1b[31m\u202e"}, None]}}},
         ]
-        self.respond(items + [ISSUE] * 96, 111)
+        self.respond(items + [ISSUE] * 95, 111)
         result = self.invoke()
         self.assertIn("Showing 100 of 111", result)
         self.assertIn("example/app#7 · Build change · No status", result)
@@ -151,7 +162,8 @@ class BoardTests(unittest.TestCase):
         self.assertIn("No issue reference · Untitled · No status", result)
         self.assertIn("x" * 159 + "… · [31mDone", result)
         self.assertNotRegex(result, r"[\x1b\u2028\u202e\ud800]")
-        self.assertEqual(result.count("[Story]"), 95)
+        self.assertIn("No issue reference · Odd name · No status · sam [31m\n", result)
+        self.assertEqual(result.count("[Story]"), 94)
         self.assertEqual(len(result.splitlines()), 102)
 
     def test_unavailable_or_malformed_output_does_not_show_a_stale_result(self):
@@ -167,9 +179,23 @@ class BoardTests(unittest.TestCase):
         self.gh.side_effect = None
         self.gh.return_value = subprocess.CompletedProcess([], 0, "{sensitive log")
         self.assertNotIn("sensitive log", self.invoke(success=False))
+        self.gh.return_value = subprocess.CompletedProcess([], 0, '{"data": {"repositoryOwner": null}}')
+        self.assertIn("Unexpected project data. Check the owner in .ai-os/boards.json", self.invoke(success=False))
+        for answer in ("[]", "null", "7"):
+            self.gh.return_value = subprocess.CompletedProcess([], 0, answer)
+            self.assertIn("Unexpected project data", self.invoke(success=False))
         for items, total in [({}, 0), ([ISSUE], 0), ([], False), ([], -1), ([], 2**53)]:
             self.respond(items, total)
             self.assertIn("Unexpected project data", self.invoke(success=False))
+
+    def test_the_plugin_asks_the_same_question_and_names_the_same_refusals(self):
+        plugin = Path(__file__).resolve().parents[2] / "plugins/geekdojo-ai-os/hooks/register.tsx"
+        plugin = plugin.read_text(encoding="utf-8")
+        self.assertIn(f"`{boards.ITEMS}`", plugin)
+        for kind, reason in boards.REFUSALS.items():
+            self.assertIn(kind, plugin)
+            self.assertIn(reason, plugin)
+        self.assertIn(boards.NO_ANSWER, plugin)
 
 
 if __name__ == "__main__":
