@@ -16,7 +16,7 @@ This setup supports GitHub.com. Scope each GitHub CLI command to `github.com` wi
 
 ## Agree on one home
 
-Offer the signed-in user as owner, `team-ai-os` as the name and a new folder of that name in their projects directory. Keep it outside other repositories. Ask whether to use their own product or try the fictional Dispatch tutorial. Show the full GitHub name, absolute local path, private visibility and selected assistant. Explain the AGPL-3.0 license, that GitHub Actions can run, and that installation registers a local marketplace and plugin for their user. Keep the checkout at a stable path.
+Offer the signed-in user as owner, `team-ai-os` as the name and a new folder of that name in their projects directory. Keep it outside other repositories. Ask whether to use their own product or try the fictional Dispatch tutorial. Show the full GitHub name, absolute local path, private visibility and selected assistant. Explain the [Apache-2.0 license](../README.md#license), that GitHub Actions can run, and that installation registers a local marketplace and plugin for their user. Keep the checkout at a stable path.
 
 Get explicit approval for the named private repository and clone, and for installation in the selected assistant. Ask only for unresolved decisions. Say that the finished records go straight to the default branch of this new repository, with no pull request. Keep Project creation and repository settings separate. A missing permission blocks that action. Continue independent local work when possible.
 

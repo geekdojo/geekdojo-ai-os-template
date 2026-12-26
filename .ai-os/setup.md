@@ -6,7 +6,7 @@ Start with the [three steps in the README](../README.md#get-started). The [assis
 
 Generate one private repository from [the template](https://github.com/geekdojo/geekdojo-ai-os-template). For manual setup choose **Use this template → Create a new repository**, select your owner, name the copy (for example `team-ai-os`) and choose **Private**. Keep the team repository separate from every application. No application is required yet.
 
-Review the AGPL-3.0 license, permissions, included workflows and organization automations. Use Git, Python 3.10 or newer, GitHub CLI and the CLI for your chosen assistant. Check the active GitHub account privately. Clone only **your own copy** and skip any steps the assistant has completed. Substitute your owner and repository name.
+Review the [Apache-2.0 license](../README.md#license), permissions, included workflows and organization automations. Use Git, Python 3.10 or newer, GitHub CLI and the CLI for your chosen assistant. Check the active GitHub account privately. Clone only **your own copy** and skip any steps the assistant has completed. Substitute your owner and repository name.
 
 ```sh
 GH_HOST=github.com gh repo clone OWNER/team-ai-os

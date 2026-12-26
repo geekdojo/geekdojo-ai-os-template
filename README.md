@@ -53,4 +53,8 @@ Run `python3 .ai-os/verify.py` in a trusted fresh clone. Use `python3 .ai-os/ver
 
 ## License
 
-[GNU Affero General Public License v3.0](LICENSE).
+[Apache License 2.0](LICENSE). You can use this template, change it and keep your copy private. If you pass any of it on, include the license and the [NOTICE](NOTICE), which names Geekdojo, and mark the files you changed.
+
+The license covers what came from this template. What your team adds is yours. Your team decides who sees it.
+
+If you build something with Geekdojo AI OS, please say "Built with Geekdojo AI OS" and link to [geekdojo.com](https://geekdojo.com/). The license doesn't require it.

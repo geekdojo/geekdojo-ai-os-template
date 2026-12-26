@@ -1,7 +1,7 @@
 {
   "name": "geekdojo-ai-os",
   "version": "0.2.0",
-  "license": "AGPL-3.0-only",
+  "license": "Apache-2.0",
   "description": "Geekdojo AI OS sets up your shared brain and development process, then coordinates work on issues, features and epics across application repositories.",
   "author": {
     "name": "Geekdojo"
