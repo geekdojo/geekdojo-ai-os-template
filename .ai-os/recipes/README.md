@@ -16,7 +16,7 @@ For a similar check in your separate application repository, start with a fixed,
 
 ## Enable one check
 
-Review the script and workflow first. Copy only the matching `.yml.example` file to a new `.github/workflows/` path, dropping `.example`. Use a new branch and an unused destination. For the decision index, run the following from the root.
+Review the script and workflow first. Copy only the matching `.yml.example` file to a new `.github/workflows/` path, dropping `.example`. Use an unused destination, then commit the file and push it to the default branch. For the decision index, run the following from the root.
 
 ```sh
 mkdir -p .github/workflows
@@ -30,4 +30,4 @@ mkdir -p .github/workflows
 cp -n .ai-os/recipes/regression.yml.example .github/workflows/regression.yml
 ```
 
-The job names are `Decision index` and `Export regression proof`. Confirm the named job runs against the PR head in a disposable repository. Exercise the failing case and the correction before adding the job to the expected checks. Both examples use read-only checkout on hosted runners, consume Actions minutes when enabled and leave merge decisions to people.
+The job names are `Decision index` and `Export regression proof`. Try it in a disposable repository first. Confirm that the named job runs on the pushed commit, then see it fail on the bad case and pass on the correction. Both examples use read-only checkout on hosted runners and consume Actions minutes when enabled.

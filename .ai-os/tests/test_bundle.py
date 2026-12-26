@@ -147,10 +147,10 @@ class BundleTests(unittest.TestCase):
                 product.write_text(invalid, encoding="utf-8")
                 verify.check_brain(self.root)
 
-    def test_shared_plugin_and_seven_skills(self):
+    def test_shared_plugin_and_eight_skills(self):
         self.bundle()
         self.assertEqual(set(verify.SKILLS), {
-            "os-setup", "create-story", "create-feature", "create-epic",
+            "os-setup", "welcome", "create-story", "create-feature", "create-epic",
             "dev-issue", "dev-feature", "dev-epic",
         })
         verify.check_bundle(self.root)
@@ -191,6 +191,27 @@ class BundleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate"):
             verify.check_bundle(self.root)
 
+    def test_no_page_may_be_left_half_merged(self):
+        self.bundle()
+        verify.check_bundle(self.root)
+        for name in ("README.md", ".ai-os/knowledge/notes/depots.md", "plugins/geekdojo-ai-os/skills/dev-issue/more.md",
+                     ".github/notes.md"):
+            with self.subTest(name=name):
+                page = self.root / name
+                page.parent.mkdir(parents=True, exist_ok=True)
+                page.write_text("One depot\n<<<<<<< HEAD\nNorth\n=======\nSouth\n>>>>>>> 1a2b3c4\n", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, f"finish the merge in {name}.*indent them by four spaces"):
+                    verify.check_bundle(self.root)
+                page.unlink()
+        page = self.root / ".ai-os/knowledge/notes/merging.md"
+        page.write_text("Look for this:\n\n    <<<<<<< HEAD\n    >>>>>>> 1a2b3c4\n", encoding="utf-8")
+        verify.check_bundle(self.root)
+        # Claude Code keeps other checkouts in here. They are not this brain.
+        other = self.root / ".claude/worktrees/draft/README.md"
+        other.parent.mkdir(parents=True)
+        other.write_text("<<<<<<< HEAD\n", encoding="utf-8")
+        verify.check_bundle(self.root)
+
     def test_no_application_checkout_required(self):
         self.configure()
         verify.check_brain(self.root)
@@ -200,6 +221,7 @@ class BundleTests(unittest.TestCase):
         self.configure()
         for file, text in (
             ("programs/delivery.md", " "),
+            ("programs/delivery.md", "<<<<<<< HEAD\nOne depot\n=======\nAll depots\n>>>>>>> 1a2b3c4 (Say who it is for)"),
             ("products/dispatch.md", "{{FILL}}"),
             ("products/dispatch.md", "[Delivery](../programs/delivery.md) [Missing](../decisions/0002-live.md)"),
             ("products/dispatch.md", "[Wrong](../programs/other.md) [Copy](../decisions/0001-copy.md)"),
@@ -225,6 +247,14 @@ class BundleTests(unittest.TestCase):
         text = index.read_text(encoding="utf-8").replace("[Copy](decisions/0001-copy.md)", "")
         index.write_text(text, encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "numbered decision"):
+            verify.check_brain(self.root)
+
+    def test_two_decisions_cannot_share_a_number(self):
+        self.configure()
+        (self.brain / "decisions/0001-late.md").write_text("- **Date** 2026-01-06", encoding="utf-8")
+        index = self.brain / "index.md"
+        index.write_text(index.read_text(encoding="utf-8") + "\n[Late](decisions/0001-late.md)", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "share number 0001"):
             verify.check_brain(self.root)
 
     def test_rejects_unsafe_record_paths_and_symlinks(self):

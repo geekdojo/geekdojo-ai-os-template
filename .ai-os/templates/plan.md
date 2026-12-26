@@ -21,4 +21,4 @@ Include at least one check through the actual user entry point. Identify any req
 
 ## Review and approval
 
-Give a fresh reviewer the issue and proposed cases. Record objections, answers and unresolved product choices. Ask the owner to approve this exact version before implementation. Return with a revised plan if scope, risk or interface changes.
+Choose the [review size](../rules.md#choose-how-much-review-a-change-needs), small, standard or high risk, and give the reason. For the last two, give a fresh helper the issue and proposed cases once. Fix what blocks. Record objections, answers and unresolved product choices. Ask the owner to approve this exact version before implementation. Return with a revised plan if scope, risk or interface changes.

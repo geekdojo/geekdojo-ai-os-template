@@ -15,7 +15,7 @@ from schedule import unique_object
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = "geekdojo-ai-os"
-SKILLS = ("os-setup", "create-story", "create-feature", "create-epic",
+SKILLS = ("os-setup", "welcome", "create-story", "create-feature", "create-epic",
           "dev-issue", "dev-feature", "dev-epic")
 CATALOGS = {
     "claude": (".claude-plugin/marketplace.json", f"./plugins/{PLUGIN}"),
@@ -29,7 +29,8 @@ REQUIRED = (
     ".github/workflows/ai-os.yml", ".github/workflows/gitleaks.yml",
 ) + tuple(".ai-os/" + name for name in (
     "verify.py", "checks.py", "schedule.py", "scheduling.md", "checks.md", "rules.md", "setup.md",
-    "bootstrap.md", "creating-work.md", "boards.json", "boards.py", "boards.md", "tests/test_boards.py", "templates/plan.md",
+    "bootstrap.md", "creating-work.md", "boards.json", "boards.py", "boards.md", "tests/test_boards.py",
+    "states.py", "tests/test_states.py", "templates/plan.md",
     "knowledge/index.md", "knowledge/decisions/template.md", "knowledge/engineering-principles.md",
     "knowledge/programs.md", "knowledge/standard-exceptions.md", "templates/product.md",
     "templates/program.md", "templates/record.md", "templates/work.md", "templates/review.md",
@@ -44,6 +45,14 @@ def read(root, name):
         raise ValueError(f"refusing redirected path {name}")
     if not path.is_file() or not (text := path.read_text(encoding="utf-8")).strip():
         raise ValueError(f"missing or empty {name}")
+    return finished(name, text)
+
+
+def finished(name, text):
+    """Agents merge the brain without a review, so catch a merge that was never finished."""
+    if re.search(r"^(<{7}|>{7}) ", text, re.M):
+        raise ValueError(f"finish the merge in {name}. Conflict markers are still in it. "
+                         "If they are only an example, indent them by four spaces")
     return text
 
 
@@ -57,6 +66,11 @@ def metadata(root, name):
 def check_bundle(root):
     for name in REQUIRED:
         read(root, name)
+    for folder in (".ai-os", "plugins", ".github"):
+        for page in sorted((root / folder).rglob("*.md")):
+            finished(page.relative_to(root).as_posix(), page.read_text(encoding="utf-8", errors="replace"))
+    for page in sorted(root.glob("*.md")):
+        finished(page.name, page.read_text(encoding="utf-8", errors="replace"))
     check_boards(metadata(root, ".ai-os/boards.json"))
     hooks = metadata(root, f"plugins/{PLUGIN}/hooks/hooks.json")
     if hooks.get("modules") != ["./register.tsx"]:
@@ -117,7 +131,7 @@ def records(page, folder):
 
 
 def brain_started(root):
-    """The same CI command works before setup and on the very first setup PR."""
+    """The same CI command works before setup and on the very first setup push."""
     knowledge = root / ".ai-os/knowledge"
     return (
         (knowledge / "products").exists() or (knowledge / "programs").exists()
@@ -156,6 +170,11 @@ def check_brain(root):
         if not stamp:
             raise ValueError(f"add the decision date (YYYY-MM-DD) to {path}")
         date.fromisoformat(stamp.group())
+    # Two sessions can each take the next number and both push.
+    numbers = sorted(Path(path).name[:4] for path in decisions)
+    twice = sorted({number for number in numbers if numbers.count(number) > 1})
+    if twice:
+        raise ValueError(f"two decisions share number {', '.join(twice)}. Give the later one the next free number")
 
     tree = active(root, "programs.md")
     programs = records(tree, "programs")
