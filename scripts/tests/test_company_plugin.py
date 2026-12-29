@@ -137,6 +137,18 @@ class CompanyTests(unittest.TestCase):
                 save(self.config, {"name": "dispatch-team", "skills": ["shift-handoff"]} | change)
                 company.validate(self.root)
 
+    def test_only_exact_core_content_names_are_reserved(self):
+        for name in ("content-plan", "content-write", "content-review"):
+            for plugin, skill in ((name, "shift-handoff"), ("dispatch-team", name)):
+                with self.subTest(plugin=plugin, skill=skill):
+                    save(self.config, {"name": plugin, "skills": [skill]})
+                    with self.assertRaisesRegex(ValueError, "reserved names"):
+                        company.validate(self.root)
+        save(self.config, {"name": "dispatch-team", "skills": ["content-handoff"]})
+        page = self.page.parent.rename(self.plugin / "skills/content-handoff") / "SKILL.md"
+        page.write_text(page.read_text().replace("shift-handoff", "content-handoff"))
+        self.assertEqual(company.validate(self.root)["skills"], ["content-handoff"])
+
     def test_missing_undeclared_nested_or_shadowed_skill(self):
         self.page.unlink()
         with self.assertRaisesRegex(ValueError, "shift-handoff"):
