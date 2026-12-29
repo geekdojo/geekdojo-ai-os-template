@@ -1,5 +1,6 @@
 ---
 name: Epic
+title: "[Epic] "
 about: Define a customer goal and a sequence of independently useful features
 ---
 
@@ -13,7 +14,7 @@ Name the program, product, owner, affected application repositories and exclusio
 
 ## Features and dependencies
 
-List each feature's domain, outcome, dependencies and what customers can use if development stops there. Link existing features by full URL. Mark proposed features as drafts. Check for circular dependencies.
+List each feature's domain, outcome, dependencies and what customers can use if development stops there. Link existing features by full URL. Mark proposed features as drafts. Which features can start together? List what blocks each waiting feature and how we will verify the prerequisite. Check for circular dependencies.
 
 ## Acceptance cases
 

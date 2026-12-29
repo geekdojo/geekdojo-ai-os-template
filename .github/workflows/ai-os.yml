@@ -2,7 +2,7 @@ name: AI OS
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: ['**']
   workflow_dispatch:
 
 permissions:
@@ -11,12 +11,15 @@ permissions:
 jobs:
   verify:
     name: AI OS verification
+    if: github.event.deleted != true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Compare the entire push or PR. The official template never skips the plugin.
+          fetch-depth: ${{ github.repository == 'geekdojo/geekdojo-ai-os-template' && 1 || 0 }}
           persist-credentials: false
       - name: Confirm the revision under test
         env:
@@ -24,6 +27,14 @@ jobs:
         run: |
           git rev-parse HEAD
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-      # The verifier checks the brain automatically once setup starts.
-      - name: Verify Geekdojo AI OS
-        run: python3 .ai-os/verify.py
+      - name: Check whether the plugin changed
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 -B scripts/plugin_ci.py
+      - name: Verify AI OS and any configured brain
+        run: python3 -B scripts/verify.py
+      - name: Test the plugin
+        if: github.repository == 'geekdojo/geekdojo-ai-os-template' || steps.scope.outputs.run_plugins != 'false'
+        uses: ./.github/actions/plugin-checks

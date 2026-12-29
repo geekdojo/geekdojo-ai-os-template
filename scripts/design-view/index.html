@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Design System</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="wrap mast">
+      <a class="brand" href="#portfolio"><span aria-hidden="true" class="grid-mark"></span>Design System</a>
+      <span class="tag">Local review</span>
+    </div>
+  </header>
+  <nav class="wrap" aria-label="Design system">
+    <a href="#portfolio">Portfolio</a>
+    <a href="#company">Company</a>
+    <a href="#standards">Shared standards</a>
+    <a href="#catalog">Asset catalog</a>
+    <a href="#health">Design drift</a>
+  </nav>
+  <main class="wrap" id="main" tabindex="-1">
+    <noscript>Enable JavaScript to browse the local design system.</noscript>
+    <p role="status">Reading local profiles…</p>
+  </main>
+  <dialog aria-labelledby="asset-title">
+    <div class="row"><span class="tag">Asset reference</span><button autofocus>Close</button></div>
+    <div id="detail"></div>
+  </dialog>
+  <footer class="wrap">Read-only view · Check the recorded rights before using an asset.</footer>
+</body>
+</html>
