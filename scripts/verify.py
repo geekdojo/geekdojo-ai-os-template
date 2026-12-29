@@ -170,8 +170,9 @@ def brain_started(root):
 
 
 def field_values(brief, label):
-    """Read only explicit product fields. Links in notes do not register repositories."""
-    values = re.findall(rf"^[ \t]*- \*\*{label}\*\*[ \t]*—[ \t]*(.*)$", brief, re.M | re.I)
+    """Only visible fields can register destinations. Ignore comments and example code."""
+    values = re.findall(rf"^ {{0,3}}- \*\*{re.escape(label)}\*\*[ \t]*—[ \t]*(.*)$",
+                        brain_links.visible_text(brief), re.M | re.I)
     return [value.strip() for value in values]
 
 
@@ -327,7 +328,7 @@ def check_decision_scope(scopes, programs, products):
     members = {}
     for path, text in briefs.items():
         label = "Products" if path in programs else "Program and owner"
-        values = field_values(brain_links.visible_text(text), label)
+        values = field_values(text, label)
         members[path] = links("\n".join(values)) if values else refs[path]
     memberships = {}
     for path in products:

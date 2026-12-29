@@ -257,6 +257,26 @@ class StateTests(unittest.TestCase):
                 self.assertIn(f"{repo}#23", self.invoke("claim", ref))
                 self.assertEqual([query for query, _ in self.sent], [states.ASSIGN, states.MOVE])
 
+    def test_hidden_product_fields_never_authorize_a_github_request(self):
+        product = self.brain / "products/dispatch.md"
+        tracker = "- **Issue tracker** — example/ai-os\n"
+        cases = (
+            ("<!--\n" + tracker + "-->\n", "#23", []),
+            (tracker + "```md\n- **Source** — https://github.com/example/app\n```\n", "app#23", []),
+            (tracker + "~~~\n- **Issue repository** — old/inbox\n~~~\n", "old/inbox#23", []),
+            (tracker + "\n    - **Issue repository** — old/retired\n", "retired#23", []),
+            (tracker + "<!--\n- **GitHub Project** — https://github.com/orgs/example/projects/3\n-->\n",
+             "#23", [BOARD]),
+        )
+        for brief, ref, config in cases:
+            product.write_text(brief, encoding="utf-8")
+            self.path.write_text(json.dumps({"boards": config}), encoding="utf-8")
+            with self.subTest(ref=ref, brief=brief), patch.object(states, "graphql") as github:
+                github.side_effect = AssertionError("hidden field reached GitHub")
+                self.invoke("claim", ref, success=False)
+                self.invoke("set", ref, "Backlog", success=False)
+                github.assert_not_called()
+
     def test_unregistered_or_invalid_reference_never_contacts_github(self):
         self.register(BOARD, "- **Priorities** — https://github.com/other/requests\n")
         (self.brain / "products/unused.md").write_text("- **Issue tracker** — other/requests\n", encoding="utf-8")

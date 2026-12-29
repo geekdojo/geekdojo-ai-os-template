@@ -74,8 +74,9 @@ class RecordsTests(unittest.TestCase):
                 self.locate(ref)
 
     def test_absent_or_invalid_configuration(self):
-        self.brief.write_text(BRIEF)
-        self.assertIn("No Development records configured", self.locate())
+        for extra in ("", "<!--\n" + FIELD + "-->\n", "```md\n" + FIELD + "```\n"):
+            self.brief.write_text(BRIEF + extra)
+            self.assertIn("No Development records configured", self.locate())
         for field in (FIELD * 2, FIELD.replace("Records", ".."), FIELD.replace("Records", "APP"),
                       FIELD.replace("Records", "Tracker")):
             self.brief.write_text(BRIEF + field)
