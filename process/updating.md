@@ -49,6 +49,7 @@ The helper checks the release again, fetches its exact tag and verifies the comm
 
 ## Review changes
 
+- Compare new core names with your company plugin and its skills. The [Content domain](content.md) reserves `content-plan`, `content-write` and `content-review`. If a name collides, leave the private files intact. Agree on a distinct name with the owner, make that separate change in the original team checkout and prepare a fresh preview. Other `content-` names remain available.
 - Inspect `git status`, `git diff`, `git diff --cached ORIGINAL_TEAM_COMMIT` and `git ls-files -u`. Compare against the original inventory. Verify the staged merge parent with `git rev-parse MERGE_HEAD`. Inspect any new scripts, workflows, permissions or hooks before execution.
 - Review the release's migration instructions against each existing product, board, approval rule, preference, decision, custom skill and workflow. Existing team records take precedence. New defaults need the owner's decision if they would change behavior. Only migrate a team record when the guide calls for it and the owner agrees. A clean merge can still alter behavior.
 - For an older layout, the preview moves team records without rewriting their contents. Follow the release guide to compare the old and new paths, restore links and reconcile any customized process pages. A path collision stops preparation. Preserve both files and agree on distinct names with the owner before retrying. Never delete an existing page to make room for the update.

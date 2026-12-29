@@ -249,11 +249,11 @@ class BundleTests(unittest.TestCase):
                 product.write_text(invalid, encoding="utf-8")
                 verify.check_brain(self.root)
 
-    def test_shared_plugin_and_eighteen_skills(self):
+    def test_shared_plugin_inventory(self):
         self.bundle()
         self.assertEqual(set(verify.SKILLS), {
             "os-setup", "os-update", "os-view", "os-drift-audit", "welcome", "co-strategy", "co-branding",
-            "co-design-system",
+            "co-design-system", "content-plan", "content-write", "content-review",
             "create-story", "create-bug", "create-feature", "create-epic",
             "dev-issue", "dev-feature", "dev-epic", "dev-issue-close", "dev-feature-close", "dev-epic-close",
         })
@@ -261,6 +261,28 @@ class BundleTests(unittest.TestCase):
         (self.plugin / "skills/create-story/SKILL.md").unlink()
         with self.assertRaisesRegex(ValueError, "create-story"):
             verify.check_bundle(self.root)
+
+    def test_content_skills_and_their_shared_guide_are_required(self):
+        self.bundle()
+        for skill in ("content-plan", "content-write", "content-review"):
+            with self.subTest(skill=skill):
+                page = self.plugin / "skills" / skill / "SKILL.md"
+                original = page.read_bytes()
+                page.unlink()
+                with self.assertRaisesRegex(ValueError, skill):
+                    verify.check_bundle(self.root)
+                page.write_bytes(original)
+        (self.root / "process/content.md").unlink()
+        with self.assertRaisesRegex(ValueError, "process/content"):
+            verify.check_bundle(self.root)
+
+    def test_content_entry_points_reach_the_same_team_guide(self):
+        guide = verify.ROOT / "process/content.md"
+        for skill in ("content-plan", "content-write", "content-review"):
+            with self.subTest(skill=skill):
+                page = verify.ROOT / "plugins" / verify.PLUGIN / "skills" / skill / "SKILL.md"
+                links = verify.links(page.read_text(encoding="utf-8"))
+                self.assertIn(guide, {(page.parent / link).resolve() for link in links})
 
     def test_company_skills_stay_out_of_the_shared_plugin(self):
         self.bundle()

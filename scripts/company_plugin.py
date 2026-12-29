@@ -12,7 +12,8 @@ from schedule import unique_object
 PLUGIN = "geekdojo-ai-os"
 STARTER = PLUGIN + "-marketplace"
 SKILLS = ("os-setup", "os-update", "os-view", "os-drift-audit", "welcome", "co-strategy", "co-branding",
-          "co-design-system", "create-story", "create-bug", "create-feature", "create-epic",
+          "co-design-system", "content-plan", "content-write", "content-review",
+          "create-story", "create-bug", "create-feature", "create-epic",
           "dev-issue", "dev-feature", "dev-epic", "dev-issue-close", "dev-feature-close", "dev-epic-close")
 CONFIG = ".ai-os/company-plugin.json"
 CATALOGS = {

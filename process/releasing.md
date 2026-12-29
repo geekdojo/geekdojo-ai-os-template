@@ -48,7 +48,7 @@ Every official template push and pull request runs the Python checks, both Claud
 
 Before publishing, confirm that people can use the plugin. Use clean, signed-in test profiles for both assistants, separate from a working team.
 
-1. Check out the exact reviewed commit, confirm the SHA and [install from that checkout](setup.md#install-geekdojo-ai-os) in each profile. Start a fresh session in the checkout. Confirm the installed version matches both manifests and all 18 skills are available.
+1. Check out the exact reviewed commit, confirm the SHA and [install from that checkout](setup.md#install-geekdojo-ai-os) in each profile. Start a fresh session in the checkout. Confirm the installed version matches both manifests and all [core skills](../plugins/geekdojo-ai-os/skills/) are available.
 2. In Claude Code invoke `/geekdojo-ai-os:os-view`. In Codex invoke `$geekdojo-ai-os:os-view`. Ask each to show the brain index in Markdown. Verify the assistant invokes the installed skill and links to this checkout’s `index.md`. A previous installation or simply reading the file in chat does not count.
 3. Record the SHA, CLI versions and both results with the release review. Stop on a missing skill, stale version or incorrect path. Repeat both checks if the SHA changes. Keep credentials and customer records out of the evidence.
 

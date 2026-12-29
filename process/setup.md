@@ -44,7 +44,7 @@ python3 scripts/installations.py connect codex --initialize
 
 **Joining, adding another assistant or reconnecting.** Use `python3 scripts/installations.py connect claude` or `python3 scripts/installations.py connect codex` without `--initialize`. Review the preview and add `--apply` only with approval. An older installation that still uses the starter marketplace needs an [owner-led migration](installations.md#legacy). Leave other teams’ registrations in place.
 
-**Check activation.** Follow the [project connection checks](installations.md#connect) for the chosen assistant. Start a fresh session at the team root. Expect all eighteen core skills and only this team’s approved company skills. In Claude Code, try `/ai-os-board` after connecting the board. In an unrelated project, neither team plugin should be active. Stop on a conflicting source, unexpected account or ambiguous project. Never change project trust or switch accounts on someone’s behalf.
+**Check activation.** Follow the [project connection checks](installations.md#connect) for the chosen assistant. Start a fresh session at the team root. Expect all 21 [core skills](../plugins/geekdojo-ai-os/skills/) and only this team’s approved company skills. In Claude Code, try `/ai-os-board` after connecting the board. In an unrelated project, neither team plugin should be active. Stop on a conflicting source, unexpected account or ambiguous project. Never change project trust or switch accounts on someone’s behalf.
 
 During assisted setup the assistant can follow [the skill file](../plugins/geekdojo-ai-os/skills/os-setup/SKILL.md) directly in the verified checkout until the next session loads the plugin. Your team’s decisions stay in the checkout. Never place private brain content inside `plugins/`.
 
@@ -100,6 +100,10 @@ Review the brand identity, voice, visual identity, design system, asset catalog 
 Use [`co-design-system`](../plugins/geekdojo-ai-os/skills/co-design-system/SKILL.md) to review actual uses, check asset revisions and report drift. [Local asset checks](branding.md#check-a-local-asset) are optional. Ask `co-design-system` to revisit the [creative library](branding.md#creative-storage) at any time.
 
 After setup or on a new computer, ask `os-view` to “Show me our design system” or run `python3 scripts/design_view.py`. The [local design system](branding.md#browse-the-design-system) opens separately from the brain viewer. It works without a connected library, brand profiles, DocFX or another setup step.
+
+## Work with content
+
+The [Content domain](content.md) uses the `content-` prefix. Choose `content-plan` for an outline, `content-write` for a draft or `content-review` for an independent assessment. Supply the audience and sources you already have. You can use these skills even if you skipped strategy and branding.
 
 ## View the brain
 

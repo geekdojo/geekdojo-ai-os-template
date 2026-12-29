@@ -106,6 +106,12 @@ Use [`co-design-system`](plugins/geekdojo-ai-os/skills/co-design-system/SKILL.md
 
 > Use `co-design-system` to compare the Dispatch print button with our icon catalog and the mark on the printed sheet with the approved proof. Show any drift before we change either one.
 
+### Plan, write and review content
+
+The [Content skills](process/content.md) use your product brief, sources and any approved strategy, voice and design guidance. Start wherever you need help. For example, ask for a review of a page you wrote yourself.
+
+> Use `content-review` on this guide. Could a first-time reader follow it without taking the course? Check the steps against the current release and leave the draft unchanged.
+
 ### Share your own skills
 
 Does every shift lead write the same handoff? Teach the team’s assistant how to draft it once. Choose a company plugin during `os-setup` or [add one to your existing brain](process/company-plugins.md). Teammates pull the private repository and can enable those skills for this team in Claude Code or Codex. You decide when to change it, independently of Geekdojo AI OS releases.
@@ -133,6 +139,7 @@ Use a fresh session for a different team. If two divisions [share an application
 | Team | `os-setup` configures the brain, process and first GitHub Project, once | Check the setup in a fresh session |
 | Brain | `os-view` opens the index or a named page | `os-drift-audit` checks a topic and can repair verified factual errors |
 | Company | `co-strategy` defines customers, goals and priorities. `co-branding` records brand guidelines. | `co-design-system` applies the selected rules and reports design drift. |
+| [Content](process/content.md) | `content-plan` maps the audience, purpose and structure | `content-write` drafts or revises copy. `content-review` independently checks the writing and evidence. |
 | New engineer | `welcome` connects their computer and introduces the product | They pick a free story |
 | Story | `create-story` drafts one GitHub issue with acceptance cases | `dev-issue` proposes a plan and works in the registered application |
 | Bug | [`create-bug`](plugins/geekdojo-ai-os/skills/create-bug/SKILL.md) checks for duplicates and drafts a defect report | `dev-issue` reproduces the failure, fixes it and verifies a regression test |
