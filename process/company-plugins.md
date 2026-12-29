@@ -36,7 +36,7 @@ Review the proposed paths and skill text. The helper creates four files and upda
 - `plugins/dispatch-team/skills/shift-handoff/SKILL.md` holds the approved instructions.
 - `plugins/dispatch-team/.claude-plugin/plugin.json` and `plugins/dispatch-team/.codex-plugin/plugin.json` both start at `0.1.0`.
 - `.ai-os/company-plugin.json` declares `{"name":"dispatch-team","skills":["shift-handoff"]}`.
-- `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json` each gain a local entry. Keep existing registrations.
+- `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json` each gain a local entry. Keep the team’s marketplace name and every existing registration.
 
 With approval, run the same command with `--apply`. If a plugin or its records already exist, inspect them and follow [Change a skill](#change-a-skill). Never overwrite an existing plugin to resume setup.
 
@@ -49,21 +49,15 @@ During initial setup, finish the brain before the verification step. Check new f
 
 ## Install on each computer
 
-First join the team with `welcome` or [install Geekdojo AI OS](setup.md#install-geekdojo-ai-os). In the trusted team clone, run `git pull --ff-only`. Verify that `geekdojo-ai-os-marketplace` points to that exact folder in your assistant. Stop on a different source. Review the company plugin and ask before installing it in the user's profile. Pick the block for that assistant.
+First join the team with `welcome` or [connect Geekdojo AI OS](setup.md#install-geekdojo-ai-os). In the trusted team clone, check the repository and GitHub account, then run `git pull --ff-only`. Review the company manifests, instructions and scripts. A team may share the plugin even if you choose to leave it off on your computer.
 
-**Claude Code**
-
-```sh
-claude plugin install dispatch-team@geekdojo-ai-os-marketplace
-claude plugin details dispatch-team@geekdojo-ai-os-marketplace
-```
-
-**Codex**
+Preview the connection for your assistant. Replace `claude` with `codex` for Codex.
 
 ```sh
-codex plugin add dispatch-team@geekdojo-ai-os-marketplace
-codex plugin list --marketplace geekdojo-ai-os-marketplace
+python3 scripts/installations.py connect claude --company
 ```
+
+Review the named marketplace and every affected [project connection](installations.md#connect) for this team. With the user’s consent, repeat with `--apply`. Keep unrelated teams unchanged. Stop if the source or the account differs from the intended one.
 
 Check both plugins are enabled at their expected versions. Start a new session. Try `/dispatch-team:shift-handoff` in Claude Code or `$dispatch-team:shift-handoff` in Codex with these notes.
 
@@ -75,6 +69,6 @@ Expect only D18, with the next action, deadline and an unknown owner. Nothing sh
 
 Edit the company's skill file. For an additional skill, create `plugins/dispatch-team/skills/<name>/SKILL.md` and add that name to the `skills` list in `.ai-os/company-plugin.json`. Keep the folder and the header name identical. Bump both company manifests together, for example to `0.1.1`. Leave `VERSION` and the Geekdojo AI OS plugin alone. Repeat verification, review and team distribution.
 
-After pulling the approved revision, refresh the company plugin in each assistant you use. Run `claude plugin update dispatch-team@geekdojo-ai-os-marketplace` for Claude Code or repeat `codex plugin add dispatch-team@geekdojo-ai-os-marketplace` for Codex. Check the version again and retry the example in a fresh session.
+After pulling the approved revision, repeat the [connection preview](#install-on-each-computer) for each assistant that already uses these skills. Apply the reviewed refresh, verify both versions and retry the example in a fresh session. Keep the company plugin off wherever the user declined it.
 
 A [Geekdojo AI OS upgrade](updating.md#review-changes) separately checks that the company plugin, its inventory and both registrations survive the merge. Resolve any discrepancy before installation. Keep private experiments and their results in the team repository.

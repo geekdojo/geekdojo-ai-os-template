@@ -2,6 +2,14 @@
 
 This is the team's **AI OS checkout**. It owns the shared brain, process, plugin and tools. Product code, tests, releases and application CI belong to the separate repositories in the product tree. Never install this tree inside an application or turn this checkout into the app.
 
+## Select the team for this session
+
+Use [the connection guide](process/installations.md) for setup, joining or removal. In a connected project, check the assistant’s local registration before reading team context. From this trusted checkout use `python3 scripts/installations.py resolve claude --project PATH` or substitute `codex` and pass the original session folder. Confirm the full team repository, product, assistant plugins and GitHub account. Compare the result with any manager handoff. If it is missing, ambiguous or different, stop and ask before reading another team's files. Switching teams requires a fresh session. Never infer the team from an issue or a neighboring checkout.
+
+Show the team, product and application above the autonomy dots. Pass the installation ID, brain root and revision, product and application identity to every manager, worker and reviewer. Verify them again before acting. Keep the creative root, development records, decisions and board with the selected team. Check account and filesystem access separately.
+
+## Choose the task
+
 For a [view request](plugins/geekdojo-ai-os/skills/os-view/SKILL.md) use the current local snapshot. For a [drift audit](plugins/geekdojo-ai-os/skills/os-drift-audit/SKILL.md) compare verified revisions. These two skills follow their own startup instructions. Viewing and report-only audits must leave the checkout unchanged.
 
 For a lookup of approved strategy or branding, use `os-view`. When asked to show the [interactive design system](process/branding.md#browse-the-design-system), use its local viewer through `os-view`. To define or revise target customers, company goals and priorities, follow [co-strategy](plugins/geekdojo-ai-os/skills/co-strategy/SKILL.md). To establish or revise company or product branding, follow [co-branding](plugins/geekdojo-ai-os/skills/co-branding/SKILL.md). To apply a design system, compare assets or report design drift, follow [co-design-system](plugins/geekdojo-ai-os/skills/co-design-system/SKILL.md). Drafts, local comparisons and lookups stay local and read-only. Skip development startup for them. For customer-facing work use the selected product’s [branding](process/branding.md) where configured.

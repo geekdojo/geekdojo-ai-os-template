@@ -5,6 +5,8 @@ description: Shape one independently useful feature, identify its proposed stori
 
 # Create a feature
 
+In a connected session, first run the assistant profile’s `geekdojo-ai-os/resolve-v1.py` with `python3 -I -B`, the host (`claude` or `codex`) and the session’s original folder. Use `CLAUDE_CONFIG_DIR` or `CODEX_HOME` (defaults `~/.claude` or `~/.codex`). Match the team, product and brain to the handoff. Stop on a conflict or missing connection. Follow [project routing](../../../../process/installations.md#connect) in the verified brain.
+
 Use the owner's AI OS Git root. Ask for it if unknown. Never use the plugin cache. Read `AGENTS.md` and follow `process/creating-work.md` through confirmation and filing.
 
 - Use `.github/ISSUE_TEMPLATE/feature.md`. Confirm the product, domain, target repositories, beneficiary and one observable outcome. Ask what customers can still do if the feature is disabled. Check an existing Epic parent where applicable.

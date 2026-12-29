@@ -5,6 +5,8 @@ description: Help the company owner define or revise target customers, goals, pr
 
 # Set company priorities
 
+In a connected session, first run the assistant profile’s `geekdojo-ai-os/resolve-v1.py` with `python3 -I -B`, the host (`claude` or `codex`) and the session’s original folder. Use `CLAUDE_CONFIG_DIR` or `CODEX_HOME` (defaults `~/.claude` or `~/.codex`). Match the team, product and brain to the handoff. Stop on a conflict or missing connection. Follow [project routing](../../../../process/installations.md#connect) in the verified brain.
+
 Work from the trusted team AI OS checkout after setup. Resolve all paths there, even from an installed plugin. Read its `AGENTS.md`, [brain index](../../../../index.md), current strategy if linked, [program and product tree](../../../../programs.md) and only the relevant briefs and decisions. Never initialize the public template. For a new team, offer `os-setup` first.
 
 ## Find the choice

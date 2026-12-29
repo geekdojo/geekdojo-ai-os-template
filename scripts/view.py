@@ -23,7 +23,7 @@ from preferences import load as load_preferences
 ROOT = Path(__file__).resolve().parents[1]
 HOME = "team/index.html"
 GUIDES = ("rules", "autonomy", "boards", "checks", "drift-audit", "creating-work", "scheduling",
-          "branding", "company-plugins", "records", "dependencies", "closeout", "updating")
+          "branding", "company-plugins", "installations", "records", "dependencies", "closeout", "updating")
 # Include reusable blank forms. Setup illustrations stay out of DocFX search.
 TEMPLATES = (*BRIEF_TEMPLATES, "decisions/template.md", "templates/exception.md",
              "templates/strategy.md", "templates/branding.md", "templates/plan.md",
@@ -72,7 +72,7 @@ def stage(root, folder, page):
         if dest.as_posix() == "templates/work.md":
             text = text.replace("../.github/ISSUE_TEMPLATE/", "../forms/")
         if group == "Process":
-            # Keep plugin implementation and installation instructions outside
+            # Keep plugin implementation and initial setup instructions outside
             # the viewer. Give their checkout paths instead of broken site URLs.
             text = re.sub(r"\[([^\]\n]+)\]\(\.\./(plugins/geekdojo-ai-os/skills/[\w-]+/SKILL\.md)\)",
                           r"\1 (see `\2`)", text)

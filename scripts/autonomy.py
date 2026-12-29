@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import subprocess
 
 sys.dont_write_bytecode = True
 
@@ -251,8 +252,17 @@ def main(argv=None):
                 raise ValueError("run --check on its own")
             print("Autonomy settings are valid.")
         else:
-            print(describe(policy, args.product, args.repo, args.issue, args.parent_approved, args.exception))
-    except (ValueError, OSError, RuntimeError) as error:
+            report = describe(policy, args.product, args.repo, args.issue, args.parent_approved, args.exception)
+            root = Path(__file__).resolve().parents[1]
+            if (root / ".claude-plugin/marketplace.json").exists():
+                from company_plugin import marketplace, STARTER
+                market = marketplace(root)
+                if market != STARTER:
+                    from session import checkout
+                    _, team = checkout(root)
+                    print(" · ".join(part for part in (team["repo"], args.product, args.repo, market) if part))
+            print(report)
+    except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as error:
         print(f"Check .ai-os/autonomy.json and the request. {error}", file=sys.stderr)
         return 1
     return 0

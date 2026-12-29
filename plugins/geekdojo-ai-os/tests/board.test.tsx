@@ -16,7 +16,12 @@ const pane = {
   props: { title: 'Geekdojo AI OS', isFocused: true, bodyColumns: 100, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} },
 } as const
 
-async function start($: Engine, on: On) {
+const session = {
+  market: 'ai-os-42', brain: '/workspace/our brain', project: '/workspace/our brain',
+  team: 'team/brain', repository: 'team/brain', product: null,
+}
+
+async function start($: Engine, on: On, cwd = session.brain) {
   const clock = simulate.clock(on, { now: Date.UTC(2026, 11, 26) })
   const mock = {
     clock, delay: 0, fail: false, timeouts: [] as (number | undefined)[],
@@ -29,6 +34,8 @@ async function start($: Engine, on: On) {
     ran: [] as { command: string, args: string }[], refuse: false,
     reads: [] as string[], calls: [] as string[][], commands: [] as string[],
     envs: [] as unknown[],
+    lookups: [] as string[][], lookupTimeouts: [] as (number | undefined)[],
+    routing: JSON.stringify(session), missing: false, cut: false,
     config: JSON.stringify({ boards: [board] }),
     stdout: page([issue], 1),
     exitCode: 0, truncated: false, placed: true,
@@ -52,6 +59,12 @@ async function start($: Engine, on: On) {
     return { value: mock.config }
   })
   on('process.run', async (_, e) => {
+    if (e.argv[0] === 'python3') {
+      mock.lookups.push([...e.argv])
+      mock.lookupTimeouts.push(e.init?.timeoutMs)
+      return { value: { exitCode: mock.missing ? 1 : 0, stdout: mock.routing, stderr: 'private profile',
+        isStdoutTruncated: mock.cut, isStderrTruncated: false } }
+    }
     mock.calls.push([...e.argv])
     mock.envs.push(e.init?.env)
     mock.timeouts.push(e.init?.timeoutMs)
@@ -60,7 +73,7 @@ async function start($: Engine, on: On) {
     if (fail) return { deny: 'timed out with sensitive log' }
     return { value: { exitCode, stdout, stderr: 'sensitive log', isStdoutTruncated: mock.truncated, isStderrTruncated: false } }
   })
-  await $.session.start({ cwd: '/workspace/our brain', surface: 'desktop', isInteractive: true })
+  await $.session.start({ cwd, surface: 'desktop', isInteractive: true })
   return mock
 }
 
@@ -76,6 +89,7 @@ test('only an explicit request reads the file and project, then draws both surfa
   const mock = await start($, on)
   expect(mock.commands).toEqual(['ai-os-board'])
   expect(mock.reads).toEqual([])
+  expect(mock.lookups).toEqual([])
   expect(mock.calls).toEqual([])
   const response = await mock.open()
   expect(response).toContain('Refreshing in the background')
@@ -222,7 +236,7 @@ test('selects the requested product and leaves unknown products offline', async 
   expect(mock.calls.map(c => c.at(-1))).toEqual(['number=3', 'number=11'])
 })
 
-test('missing, malformed or ambiguous settings never run a command', async ($, on) => {
+test('missing, malformed or ambiguous settings never reach GitHub', async ($, on) => {
   const mock = await start($, on)
   for (const config of ['', '{}', '{"boards":[]}', JSON.stringify({ boards: [board], extra: 1 })]) {
     mock.config = config
@@ -531,5 +545,63 @@ test('a connection changed during a live check invalidates the click even withou
   expect(mock.ran).toEqual([])
   expect(await visible(ui)).toContain('Board connection changed')
   expect(await visible(ui)).not.toContain('#23')
+  await ui.unmount()
+})
+
+
+test('an app worktree reads just its team brain and product through the trusted profile resolver', async ($, on) => {
+  const project = '/work/app --with spaces'
+  const mock = await start($, on, project)
+  mock.routing = JSON.stringify({ ...session, project, repository: 'example/app', product: 'mobile' })
+  mock.config = JSON.stringify({ boards: [board, { ...board, product: 'mobile', number: 11 }] })
+  mock.placed = false
+  expect(await mock.open()).toContain('team/brain · mobile · example project 11')
+  expect(mock.lookups[0].slice(0, 4)).toEqual(['python3', '-I', '-B', '-c'])
+  expect(mock.lookups[0][4]).toContain('resolve-v1.py')
+  expect(mock.lookups[0][4]).not.toContain(project)
+  expect(mock.lookups[0].slice(5)).toEqual(['claude', project])
+  expect(mock.lookupTimeouts).toEqual([3000])
+  expect(mock.reads).toEqual(['/workspace/our brain/.ai-os/boards.json'])
+  expect(await mock.open('dispatch')).toContain('connected to mobile')
+  mock.config = JSON.stringify({ boards: [board] })
+  expect(await mock.open()).toContain('connect a GitHub Project')
+  expect(mock.calls.map(call => call.at(-1))).toEqual(['number=11'])
+})
+
+test('a missing or broken AI OS registration never falls back to the current directory', async ($, on) => {
+  const mock = await start($, on)
+  mock.missing = true
+  expect(await mock.open()).toContain('Cannot verify')
+  mock.missing = false
+  mock.cut = true
+  expect(await mock.open()).toContain('Cannot verify')
+  mock.cut = false
+  for (const result of ['bad data', '{}', JSON.stringify({ ...session, brain: '../another' }),
+    JSON.stringify({ ...session, market: 'old' }), JSON.stringify({ ...session, product: '--wrong' })]) {
+    mock.routing = result
+    expect(await mock.open()).toContain('Cannot verify')
+  }
+  expect(mock.reads).toEqual([])
+  expect(mock.calls).toEqual([])
+  expect(mock.ran).toEqual([])
+})
+
+test('changing installations during a click invalidates the pane even for identical board coordinates', async ($, on) => {
+  const mock = await start($, on)
+  await mock.open()
+  const ui = await $.ui.mount({ ...pane, surface: 'desktop' })
+  mock.delay = 1000
+  await ui.press({ key: runKey })
+  await mock.settle()
+  mock.routing = JSON.stringify({ ...session, market: 'ai-os-99' })
+  await mock.clock.advance(1000)
+  expect(mock.lookups).toHaveLength(3)
+  expect(await visible(ui)).toContain('installation changed')
+  expect(await visible(ui)).not.toContain('#23')
+  expect(mock.ran).toEqual([])
+  mock.routing = JSON.stringify({ ...session, brain: '/workspace/other brain' })
+  expect(await mock.open()).toContain('installation changed')
+  expect(mock.reads).toHaveLength(2)
+  expect(mock.calls).toHaveLength(2)
   await ui.unmount()
 })

@@ -26,31 +26,31 @@ Check that Actions can use the pinned checkout and Node setup actions and reach 
 
 ## Install Geekdojo AI OS
 
-Run the block for each assistant you use from **the root of your AI OS clone**. Both catalogs point to Geekdojo AI OS in this checkout. An optional company plugin has its own entry in each. Review the manifests and hooks first. The CLI commands register the local marketplace and install the plugin for your user. Keep this clone at a stable path. Use `claude plugin marketplace list --json` or `codex plugin marketplace list --json` to check the registered source. Reuse a matching registration. Stop if the name belongs to a different source. For partial installs, run only missing steps.
+Open the verified **team AI OS root**. Check the GitHub account and repository, review the scripts, manifests and hooks, and choose the assistant you use here. Keep the checkout at a stable path. Each team’s marketplace uses its GitHub repository’s numeric ID. The plugin name stays `geekdojo-ai-os`.
+
+**First connection for a new team.** Before `os-setup`, preview one of the commands below. Inspect the team, paths and proposed changes. With the owner’s approval, repeat the same command with `--apply`. The helper assigns the same `ai-os-<id>` name in `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json`. Include both files in the setup commit. Keep machine-specific paths and local assistant settings out of Git.
 
 ### Claude Code
 
 ```sh
-claude plugin marketplace add ./
-claude plugin install geekdojo-ai-os@geekdojo-ai-os-marketplace
-claude plugin details geekdojo-ai-os@geekdojo-ai-os-marketplace
+python3 scripts/installations.py connect claude --initialize
 ```
-
-Expect eighteen skills. `Hooks (0)` is normal, because that count leaves out the board command. Try `/ai-os-board` in a new session to check it.
 
 ### Codex
 
 ```sh
-codex plugin marketplace add ./
-codex plugin add geekdojo-ai-os@geekdojo-ai-os-marketplace
-codex plugin list --marketplace geekdojo-ai-os-marketplace
+python3 scripts/installations.py connect codex --initialize
 ```
 
-If you are installing by hand, start a **new session** from the AI OS root. During assisted setup, the assistant can follow [the skill file](../plugins/geekdojo-ai-os/skills/os-setup/SKILL.md) in this checkout until the next session loads the plugin. Both tools should expose all eighteen skills. Claude Code uses `/geekdojo-ai-os:os-setup`. Codex uses `$geekdojo-ai-os:os-setup`. Claude Code loads this plugin from your team folder. Codex uses an installed copy. The team's actual decisions stay in the checkout. Never place private brain content inside `plugins/`.
+**Joining, adding another assistant or reconnecting.** Use `python3 scripts/installations.py connect claude` or `python3 scripts/installations.py connect codex` without `--initialize`. Review the preview and add `--apply` only with approval. An older installation that still uses the starter marketplace needs an [owner-led migration](installations.md#legacy). Leave other teams’ registrations in place.
+
+**Check activation.** Follow the [project connection checks](installations.md#connect) for the chosen assistant. Start a fresh session at the team root. Expect all eighteen core skills and only this team’s approved company skills. In Claude Code, try `/ai-os-board` after connecting the board. In an unrelated project, neither team plugin should be active. Stop on a conflicting source, unexpected account or ambiguous project. Never change project trust or switch accounts on someone’s behalf.
+
+During assisted setup the assistant can follow [the skill file](../plugins/geekdojo-ai-os/skills/os-setup/SKILL.md) directly in the verified checkout until the next session loads the plugin. Your team’s decisions stay in the checkout. Never place private brain content inside `plugins/`.
 
 ## Set up both halves
 
-Select `os-setup` in one assistant. Ask it to interview you, show its plan and wait. The first run needs no existing application code or tests. If your team already keeps its brain in `.ai-os/knowledge/`, use the [older-team upgrade procedure](updating.md#first-upgrade-for-an-older-team) instead.
+Start `/geekdojo-ai-os:os-setup` in Claude Code or `$geekdojo-ai-os:os-setup` in Codex once for a new team. Ask your assistant to interview you, show its plan and wait. The first run needs no existing application code or tests. If your team already keeps its brain in `.ai-os/knowledge/`, use the [older-team upgrade procedure](updating.md#first-upgrade-for-an-older-team) instead.
 
 Start with the [team index](../index.md). During setup your assistant completes [engineering principles](../engineering/principles.md), copies the blank [program](../programs/_template.md) and [product](../products/_template.md) briefs, and registers the copies in [programs.md](../programs.md). These folders are visible in GitHub and your local checkout. The hidden `.ai-os/` folder keeps the [board connections](../.ai-os/boards.json), [autonomy policy](../.ai-os/autonomy.json) and [preferences](../.ai-os/preferences.json).
 
@@ -134,6 +134,8 @@ The assistant commits the approved records and pushes them to the default branch
 
 If you have an existing app, start with a real change you want in that app. Confirm its entry in the product brief. For a new app, ask your assistant to create an ordinary private application repository with a README and clone it alongside your AI OS folder. Confirm the name and location first. Then ask it to record the verified repository and default branch in the product brief.
 
+To start sessions directly in an application or a linked worktree, first verify its **Source** in the indexed product brief. From the AI OS root, preview `python3 scripts/installations.py connect claude --project /path/to/app` or replace `claude` with `codex`. Add `--product SLUG` if needed. Ask separately before applying local settings to each checkout. For a [shared repository](installations.md#shared-repo), establish which team owns this work first. After approval, repeat the command with `--apply` and [verify the connection](installations.md#connect) in a fresh session. You can always start from the team AI OS root instead.
+
 For [Dispatch](bootstrap.md#practice-with-dispatch), decide which depots Maya can see. For example, as the owner you might choose to show only the selected depot so she calls the right driver. Check the program for an existing rule first. If this is a new choice, [record it once](rules.md#record-a-decision) for Dispatch. Ask for a command that puts North delivery N17 (35 minutes late) before N42 (12 minutes late). Keep South’s S03 (60 minutes late) out of the North result. Require a test that checks the actual IDs in order.
 
 This example uses **Deliver**. Follow your own [settings](autonomy.md) for actual handoffs.
@@ -169,7 +171,7 @@ Give them write access to the AI OS repository, its GitHub Project and the appli
 Welcome me to our team's Geekdojo AI OS at [ADDRESS]
 ```
 
-The assistant follows [`welcome`](../plugins/geekdojo-ai-os/skills/welcome/SKILL.md). It clones the repository, installs the plugin, introduces the product and shows which stories are free. It offers to [connect your computer](branding.md#connect-one-computer) to the team’s creative library if needed. It creates nothing on GitHub.
+The assistant follows [`welcome`](../plugins/geekdojo-ai-os/skills/welcome/SKILL.md). It connects that repository to their assistant, introduces the product and shows which stories are free. It offers to [connect your computer](branding.md#connect-one-computer) to the team’s creative library if needed. It creates nothing on GitHub.
 
 ## Check a plugin change
 
@@ -187,11 +189,13 @@ claude plugin test ./plugins/geekdojo-ai-os
 
 The first two commands validate the marketplace and plugin. The third runs the board against simulated GitHub responses. A valid manifest alone cannot tell you whether the board works.
 
-GitHub compares the entire push or the pull request since its branch point. A first push that adds the plugin, an uncertain comparison and a manual **Actions → AI OS → Run workflow** all run the full plugin checks. Geekdojo’s official template always runs them. For a configured company plugin or the [release process](releasing.md), the plugin step also runs `python3 scripts/check_hosts.py`. With both CLIs available, this checks clean installs in disposable profiles. It compares the enabled versions and skill files for each plugin. The board tests apply only to Geekdojo AI OS.
+GitHub compares the entire push or the pull request since its branch point. A first push that adds the plugin, an uncertain comparison and a manual **Actions → AI OS → Run workflow** all run the full plugin checks. Geekdojo’s official template always runs them. For the official template, a configured company plugin or the [release process](releasing.md), the plugin step also runs `python3 scripts/check_hosts.py` and `python3 scripts/check_projects.py`. The second command exercises two teams, application worktrees, updates and disconnection. With both CLIs available, this checks clean installs in disposable profiles. It compares the enabled versions and skill files for each plugin. The board tests apply only to Geekdojo AI OS.
 
 ## Maintain the two halves
 
-Fresh sessions read the brain directly from the checkout. Run `git pull --ff-only` there before you start work. A product decision needs no plugin refresh. Put company routines in [your own plugin](company-plugins.md). Follow the team’s review process, then refresh only that plugin on each computer. Keep Geekdojo AI OS and its manifest versions tied to the upstream release.
+Fresh sessions read the brain directly from the checkout. Run `git pull --ff-only` there before you start work. A product decision needs no plugin refresh. Put company routines in [your own plugin](company-plugins.md). Follow the team’s review process, then [refresh the approved connections](company-plugins.md#change-a-skill) on each computer. Keep Geekdojo AI OS and its manifest versions tied to the upstream release.
+
+To stop using one team on this computer, find its marketplace with `python3 scripts/installations.py list claude` and preview `python3 scripts/installations.py disconnect claude --market ai-os-123`. Substitute the actual ID and assistant. Review the [disconnect steps](installations.md#disconnect) before approving `--apply`. If the local clone is already gone, use [missing folder recovery](installations.md#missing-folder).
 
 ## Get product updates
 

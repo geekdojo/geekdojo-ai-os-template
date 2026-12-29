@@ -1,5 +1,9 @@
 # Project rules
 
+## Bind the session to a team
+
+[Resolve the active project](installations.md#connect) once at startup, after moving to a new worktree and before acting on a changed handoff. Match the installation, brain path and revision to the manager's instructions. Use only the confirmed team's policies, company skills and storage locations. Show the full team name, product and application above the autonomy dots. Start a fresh session to change teams. If a repository belongs to two divisions, ask [which one owns this work](installations.md#shared-repo).
+
 ## Who decides
 
 [Autonomy](autonomy.md) determines where the team wants a human to step in. The starter suggests **Deliver**. The owner approves the plan, reviews the pull request and merges. Other presets let them keep every edit or delegate integration. Resolve the team's actual choice before taking action.
@@ -26,7 +30,7 @@ A builder cannot count as a fresh reviewer. A helper counts only if it cannot se
 
 This starter targets GitHub.com. Confirm the account and owner before acting. Scope each GitHub CLI call to `github.com` using `--hostname` where supported or `GH_HOST=github.com` for that process only. Do the same for reads, retries and writes. Stop if the host or account is uncertain.
 
-- **AI OS** is the private or organization-internal home of the plugin, shared process and brain. Start at the owner-selected Git root. Read [the index](../index.md), [principles](../engineering/principles.md), exceptions and the appropriate records in [the tree](../programs.md). A cached plugin provides instructions only. Carry the trusted root and revision to every worker and reviewer.
+- **AI OS** is the private or organization-internal home of the plugin, shared process and brain. Start at the owner-selected Git root. Read [the index](../index.md), [principles](../engineering/principles.md), exceptions and the appropriate records in [the tree](../programs.md). The installed plugin supplies the skills. Read current product context, decisions and policies from the team's AI OS checkout. Carry the trusted root and revision to every worker and reviewer.
 - **Tracker** is the product’s [GitHub Project](boards.md). A product has a default issue repository and may have several other repositories. The issue can live in the AI OS repository or another associated repository. Confirm the product and issue repository before any assignment or board change. Ask before creating issues, attaching parents, adding cards or publishing. [Claiming an issue and moving its card](boards.md#show-where-work-stands) need none, except to Accepted or Dropped. Read the live state before handoff.
 - **Application** is the separate repository named in the product brief. Verify its identity before writing. Keep code, tests, CI, worktrees, reviews, release and rollback there. The brain's CI proves nothing about application behavior. Every application PR must include a plain link to each story or bug it addresses, regardless of visibility. After the [PR is ready](checks.md#from-draft-to-handoff), add its URL to the issue and verify both references. Include only the link when the issue is private. Never copy private descriptions, evidence or brain content into another audience's view. Avoid closing keywords. Record the integrated commit on the issue for repositories that work without PRs.
 

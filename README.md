@@ -2,7 +2,7 @@
 
 **For Claude Code and Codex.** If someone asked you to set up Geekdojo AI OS, start with the [assistant setup instructions](process/bootstrap.md). If someone is joining the team that owns this repository, start with [welcome](plugins/geekdojo-ai-os/skills/welcome/SKILL.md). For an existing team looking for a new release, [update the team copy](#update-a-team-copy). Read the relevant instructions before taking action. You can start without a plugin or a clone. If links are unavailable, read those files from this repository using GitHub CLI.
 
-Give each new coding session the same product context and a shared process for delivering changes. Create **one separate repository** from this template for your team. Keep the applications it supports in their own repositories.
+Give each new coding session the same product context and a shared process for delivering changes. Create a separate AI OS repository from this template for each team. Keep the applications it supports in their own repositories.
 
 - **The brain** records who you are building for, the program and product tree, engineering principles, decisions, exceptions and the map of application repositories. Your agents keep it current as you make decisions. Begin at [the brain index](index.md).
 - **The process** supplies the Geekdojo AI OS plugin for Claude Code and Codex, GitHub issue templates, a Project board reader, a dependency scheduler, review and verification scripts and CI for the team repository. Your team chooses how much work to delegate. Each application keeps its own CI policy.
@@ -97,7 +97,7 @@ Use [`co-design-system`](plugins/geekdojo-ai-os/skills/co-design-system/SKILL.md
 
 ### Share your own skills
 
-Does every shift lead write the same handoff? Teach the team’s assistant how to draft it once. Choose a company plugin during `os-setup` or [add one to your existing brain](process/company-plugins.md). Teammates pull the private repository and install that plugin in Claude Code or Codex. You decide when to change it, independently of Geekdojo AI OS releases.
+Does every shift lead write the same handoff? Teach the team’s assistant how to draft it once. Choose a company plugin during `os-setup` or [add one to your existing brain](process/company-plugins.md). Teammates pull the private repository and can enable those skills for this team in Claude Code or Codex. You decide when to change it, independently of Geekdojo AI OS releases.
 
 ## Join a team that already has one
 
@@ -108,6 +108,12 @@ Welcome me to our team's Geekdojo AI OS at [ADDRESS]
 ```
 
 Your assistant connects your computer, introduces the product and shows which stories are free. It creates nothing on GitHub.
+
+### Work with several teams on one computer
+
+Open Acme’s storefront in one session and Contoso’s billing app in another. After you [connect each project](process/installations.md#connect), the same `dev-issue` skill uses that team’s brain, GitHub Project and review rules. Each team chooses its own AI OS version and optional company skills.
+
+Use a fresh session for a different team. If two divisions [share an application](process/installations.md#shared-repo), choose which brain to use before starting work. You can [disconnect one team](process/installations.md#disconnect) without deleting its files or changing the others. For clients that require separate access, use separate credentials and filesystem boundaries too.
 
 ## How work moves
 

@@ -50,7 +50,9 @@ Apply this guide only in a separate preview of a team AI OS checkout. Follow the
 
 9. **Keep company priorities intact.** Preserve the team’s strategy, links and history. Leave this optional step unconfigured if the team has no strategy. After installation, the company owner can use [`co-strategy`](../../plugins/geekdojo-ai-os/skills/co-strategy/SKILL.md) to review a draft. Never invent priorities or change the backlog during an upgrade.
 
-10. **Keep [company skills](../../process/company-plugins.md) separate.** Run the [company plugin comparison](../../process/updating.md#review-changes) after resolving conflicts and again before installation. Preserve the team's choice, plugin version, files and both registrations. Never add a company plugin as part of an update.
+10. **Protect each installation.** Keep the team’s numeric marketplace name in both catalogs. After approval and integration follow [the migration guide](../../process/installations.md#legacy) for any user-wide registration. Verify a connected project and an unrelated project in new sessions. Repeat separately per assistant. Leave other teams untouched.
+
+11. **Keep [company skills](../../process/company-plugins.md) separate.** Run the [company plugin comparison](../../process/updating.md#review-changes) after resolving conflicts and again before installation. Preserve the team's choice, plugin version, files and both registrations. Never add a company plugin as part of an update.
 
 Review any custom PR or board reporting with the [draft handoff procedure](../../process/checks.md#from-draft-to-handoff). The checks helper now expects a non-draft PR by default. Use `--draft` for internal verification of a draft only. Keep drafts out of user updates at every autonomy level. Leave existing PRs and board entries untouched during the upgrade.
 

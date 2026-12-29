@@ -4,11 +4,13 @@ import json
 from pathlib import Path
 from posixpath import normpath
 import re
+import tempfile
 
 from schedule import unique_object
 
 
 PLUGIN = "geekdojo-ai-os"
+STARTER = PLUGIN + "-marketplace"
 SKILLS = ("os-setup", "os-update", "os-view", "os-drift-audit", "welcome", "co-strategy", "co-branding",
           "co-design-system", "create-story", "create-bug", "create-feature", "create-epic",
           "dev-issue", "dev-feature", "dev-epic", "dev-issue-close", "dev-feature-close", "dev-epic-close")
@@ -55,7 +57,9 @@ def catalog_entry(catalog, host, name):
     path = f"./plugins/{name}"
     expected = path if host == "claude" else {"source": "local", "path": path}
     entries = catalog.get("plugins")
-    if catalog.get("name") != PLUGIN + "-marketplace" or not isinstance(entries, list):
+    market = catalog.get("name")
+    if (not isinstance(market, str) or (market != STARTER and not re.fullmatch(r"ai-os-[1-9][0-9]*", market))
+            or not isinstance(entries, list)):
         raise ValueError(f"invalid marketplace in {CATALOGS[host][0]}")
     found = []
     for entry in entries:
@@ -70,6 +74,84 @@ def catalog_entry(catalog, host, name):
             found.append((entry.get("name"), source))
     if found != [(name, expected)]:
         raise ValueError(f"expected one local {name} entry in {CATALOGS[host][0]}")
+
+
+def catalogs(root):
+    """Validate both sources together. Keep exact bytes for guarded edits."""
+    result = {}
+    for host, (relative, _) in CATALOGS.items():
+        path = Path(root).absolute() / relative
+        if path.resolve() != path or not path.is_file():
+            raise ValueError(f"Missing or redirected marketplace at {relative}.")
+        raw = path.read_bytes()
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object)
+        if not isinstance(data, dict):
+            raise ValueError(f"Invalid marketplace at {relative}.")
+        catalog_entry(data, host, PLUGIN)
+        result[host] = relative, raw, data
+    if len({data["name"] for _, _, data in result.values()}) != 1:
+        raise ValueError("Claude Code and Codex marketplace names differ. Review both catalogs.")
+    return result
+
+
+def marketplace(root) -> str:
+    """The two catalogs name a single team, independently of any company plugin."""
+    return catalogs(root)["claude"][2]["name"]
+
+
+def replace_catalog(path, expected, data):
+    """Leave the original intact on a failed write."""
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as out:
+        temporary = Path(out.name)
+    try:
+        temporary.write_bytes(data)
+        if path.resolve() != path or path.read_bytes() != expected:
+            raise ValueError("A catalog changed. Preview again.")
+        temporary.chmod(path.stat().st_mode & 0o777)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _rename(raw, catalog, target):
+    """Change only the top-level name, preserving unrelated entries and formatting."""
+    expected = dict(catalog, name=target)
+    for match in re.finditer(rb'"' + STARTER.encode() + rb'"', raw):
+        updated = raw[:match.start()] + json.dumps(target).encode() + raw[match.end():]
+        if json.loads(updated) == expected:
+            return updated
+    raise ValueError("Use the literal starter marketplace name in both catalog files.")
+
+
+def identify(root, repo_id: int, apply: bool = False) -> str:
+    """Give the verified team repository a stable marketplace on both hosts."""
+    if type(repo_id) is not int or repo_id < 1:
+        raise ValueError("Use the positive numeric GitHub repository ID.")
+    root = Path(root).absolute()
+    target = f"ai-os-{repo_id}"
+    current = catalogs(root)
+    validate(root)
+    name = current["claude"][2]["name"]
+    if name == target:
+        return target
+    if name != STARTER:
+        raise ValueError(f"The marketplace {name} already belongs to another repository.")
+    changes = [(root / rel, raw, _rename(raw, data, target)) for rel, raw, data in current.values()]
+    if not apply:
+        return target
+    written = []
+    try:
+        for path, before, after in changes:
+            replace_catalog(path, before, after)
+            written.append((path, before, after))
+        if marketplace(root) != target:
+            raise ValueError("A marketplace changed during setup. Review both catalogs.")
+    except (OSError, ValueError):
+        for path, before, after in reversed(written):
+            if path.resolve() == path and path.is_file() and path.read_bytes() == after:
+                replace_catalog(path, after, before)
+        raise
+    return target
 
 
 def check_skills(root, name, skills):
@@ -102,7 +184,7 @@ def validate(root):
     settings = _object(config)
     name, skills = settings.get("name"), settings.get("skills")
     if (set(settings) != {"name", "skills"} or not valid_name(name)
-            or name in (PLUGIN, PLUGIN + "-marketplace", *SKILLS)
+            or name in (PLUGIN, STARTER, *SKILLS)
             or not isinstance(skills, list) or not skills or not all(map(valid_name, skills))
             or len(set(skills)) != len(skills) or set(skills).intersection((PLUGIN, *SKILLS))):
         raise ValueError(f"check {CONFIG} for invalid, duplicate or reserved names")
@@ -111,9 +193,7 @@ def validate(root):
             or any(p.is_symlink() for p in plugin.rglob("*"))):
         raise ValueError(f"expected a local plugins/{name} directory without symlinks")
     versions = set()
-    for host, (catalog_file, _) in CATALOGS.items():
-        catalog = _object(root / catalog_file)
-        catalog_entry(catalog, host, PLUGIN)
+    for host, (_, _, catalog) in catalogs(root).items():
         catalog_entry(catalog, host, name)
         manifest = _object(plugin / f".{host}-plugin/plugin.json")
         version = manifest.get("version")

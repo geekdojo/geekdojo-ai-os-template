@@ -5,7 +5,9 @@ description: Show the team's brain, a named page or a requested private issue ha
 
 # View the brain
 
-Use the trusted team AI OS folder, separate from the app. Ask for the path if needed. Never infer it from the installed plugin. This is a read-only request. Do not pull, edit, commit, audit, publish or install anything as part of viewing. Tell the reader the preview reflects this checkout.
+In a connected session, first run the assistant profile’s `geekdojo-ai-os/resolve-v1.py` with `python3 -I -B`, the host (`claude` or `codex`) and the session’s original folder. Use `CLAUDE_CONFIG_DIR` or `CODEX_HOME` (defaults `~/.claude` or `~/.codex`). Match the team, product and brain to the handoff. Stop on a conflict or missing connection. Follow [project routing](../../../../process/installations.md#connect) in the verified brain.
+
+Use the trusted team AI OS folder, separate from the app. Confirm the resolved path with the owner if needed. Keep the plugin cache separate from the brain. This is a read-only request. Do not pull, edit, commit, audit, publish or install anything as part of viewing. Tell the reader the preview reflects this checkout.
 
 For a request to see a specific issue handoff, use the [private record instructions](../../../../process/records.md) and the verified product's approved location. For a configured records clone use `python3 scripts/records.py 'REF' --product PRODUCT --records PATH` first. Link only authorized, requested Markdown files. Follow the [user update rule](../../../../process/rules.md#keep-drafts-out-of-user-updates). Summarize the story without disclosing or linking a draft or unverified PR. Keep them outside the brain and its DocFX site. Stop if access or identity is unclear.
 

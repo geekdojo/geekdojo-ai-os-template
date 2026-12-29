@@ -133,7 +133,7 @@ class ViewerTests(unittest.TestCase):
     def test_process_links_to_local_guides_and_private_checkout_sources(self):
         process = self.root / "process"
         process.mkdir()
-        for name in ("branding", "company-plugins", "records", "dependencies", "closeout", "updating"):
+        for name in ("branding", "company-plugins", "installations", "records", "dependencies", "closeout", "updating"):
             (process / f"{name}.md").write_text(f"# {name}", encoding="utf-8")
         skill = "plugins/geekdojo-ai-os/skills/create-bug/SKILL.md"
         (process / "rules.md").write_text(
@@ -151,7 +151,7 @@ class ViewerTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
         view.stage(self.root, self.stage, self.index)
-        for name in ("branding", "company-plugins", "records", "dependencies", "closeout", "updating"):
+        for name in ("branding", "company-plugins", "installations", "records", "dependencies", "closeout", "updating"):
             self.assertTrue((self.stage / "team/process" / f"{name}.md").is_file())
         body = (self.stage / "team/process/rules.md").read_text(encoding="utf-8")
         self.assertIn(skill, body)

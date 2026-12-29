@@ -64,6 +64,11 @@ class UpgradeTests(unittest.TestCase):
         write(self.source, PAGE, "Standards")
         write(self.source, BOARDS, '{"boards":[]}')
         write(self.source, SKILL, "Build")
+        for path, source in upgrade.company_plugin.CATALOGS.values():
+            write(self.source, path, json.dumps({
+                "name": upgrade.company_plugin.STARTER,
+                "plugins": [{"name": upgrade.company_plugin.PLUGIN, "source": source}],
+            }))
         write(self.source, "process.md", "Original")
         self.base = commit(self.source, "Template source")
 
@@ -106,6 +111,22 @@ class UpgradeTests(unittest.TestCase):
         self.assertFalse((self.team / ".git/MERGE_HEAD").exists())
         self.assertEqual(git(self.team, "tag", "-l"), "")
         self.assertEqual(git(self.team, "branch", "--show-current"), "main")
+
+    def test_upgrade_cannot_switch_the_team_marketplace_even_without_company_skills(self):
+        teams = {path: (self.source / path).read_text().replace(upgrade.company_plugin.STARTER, "ai-os-111")
+                 for path in MARKETS}
+        self.configure(extra=teams)
+        stage = upgrade.prepare(self.team, VERSION, self.release())
+        self.assertIn("No company plugin", upgrade.check_company(self.team, stage))
+        for path in MARKETS:
+            write(stage, path, teams[path].replace("ai-os-111", "ai-os-222"))
+        git(stage, "add", "--", *MARKETS)
+        with self.assertRaisesRegex(ValueError, "marketplace identity"):
+            upgrade.check_company(self.team, stage)
+        git(stage, "restore", "--source=HEAD", "--worktree", "--", *MARKETS)
+        with self.assertRaisesRegex(ValueError, "unstaged"):
+            upgrade.check_company(self.team, stage)
+        self.unchanged()
 
     def test_release_cannot_opt_in_an_unconfigured_team(self):
         self.configure()
