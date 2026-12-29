@@ -14,6 +14,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import view
+import verify
 
 
 class ViewerTests(unittest.TestCase):
@@ -129,6 +130,22 @@ class ViewerTests(unittest.TestCase):
         self.assertIn("](settings/preferences.json)", (team / "index.md").read_text())
         self.assertIn("](../settings/preferences.json)", (team / "engineering/principles.md").read_text())
         self.assertEqual((team / "settings/preferences.json").read_bytes(), self.prefs.read_bytes())
+
+    def test_bundled_reader_guides_reach_the_site_and_menu(self):
+        # Only bundled guides belong in the viewer. Setup and release instructions
+        # stay in the checkout, as do arbitrary process files supplied by a team.
+        excluded = {"process/bootstrap.md", "process/releasing.md", "process/setup.md"}
+        required = {name for name in verify.REQUIRED if name.startswith("process/") and name.endswith(".md")}
+        (self.root / "process").mkdir()
+        for name in required | {"process/internal.md"}:
+            (self.root / name).write_text(f"# {name}", encoding="utf-8")
+        view.stage(self.root, self.stage, self.index)
+        team = self.stage / "team"
+        expected = required - excluded
+        self.assertEqual({f"process/{p.name}" for p in (team / "process").glob("*.md")}, expected)
+        menu = json.loads((team / "toc.yml").read_text(encoding="utf-8"))
+        guides = next(section["items"] for section in menu if section["name"] == "Process")
+        self.assertCountEqual([item["href"] for item in guides], expected)
 
     def test_process_links_to_local_guides_and_private_checkout_sources(self):
         process = self.root / "process"

@@ -114,7 +114,7 @@ You have two ways to browse the same Markdown pages. Setup asks which one `os-vi
 
 Ask “Show me the brain” or “Show me the Dispatch product brief.” Use `/geekdojo-ai-os:os-view` in Claude Code or `$geekdojo-ai-os:os-view` in Codex. For a one-off request, say which view you prefer. No one has to change the team default.
 
-For DocFX, check `dotnet --list-sdks` and `docfx --version`. If needed, follow the [DocFX quick start](https://dotnet.github.io/docfx/) for the .NET SDK and run `dotnet tool install -g docfx` with the computer owner's approval. If the tool is unavailable, use Markdown for now. Other skills and CI do not need DocFX.
+For DocFX, check `dotnet --list-sdks` and `docfx --version`. If needed, follow the [DocFX quick start](https://dotnet.github.io/docfx/) for the .NET SDK and run `dotnet tool install -g docfx` with the computer owner's approval. If the tool is unavailable, use Markdown for now. Other skills and your team’s CI do not need DocFX. The official template’s CI builds the viewer before changes reach teams.
 
 From the AI OS folder, these commands show the home page in the saved mode, locate one existing Markdown page and explicitly request a local site. Substitute an actual product filename for the example.
 

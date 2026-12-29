@@ -42,6 +42,14 @@ Make each page work for someone who arrives directly. Use a descriptive title an
 
 State prerequisites early. Introduce terms before relying on them. Order sections so the next question follows naturally. Check the transition between paragraphs, especially after a heading. Include an example only where it clarifies something specific. Supply its context locally. Readers should never need to recognize a character from another piece. Point to relevant further reading with a reason to follow each link. Flag a missing destination separately.
 
+#### Review a collection
+
+- Map each reader’s entry point to a goal and a next action. Split a page when someone pursuing one goal has to wade through an unrelated procedure. Keep a coherent task together regardless of length. Give the navigation, section headings and next links the same names and order.
+- On technical pages, read past every fictional example. Can the reader still explain the subject or carry out the task? Keep a continuing scenario in tutorials or clearly labeled walkthroughs. For any actionable example, supply a starting state, action, expected result and way to recover. Distinguish practice from a change to a real system.
+- For commands and skills, give readers a **Usage** section with exact invocations for each supported tool, prerequisites, the result and related actions. Derive inventories from the supported revision. Check names, counts and destinations together.
+- Attribute each decision to the person or agent who makes it. Name the applicable preset, default and exception together. Trace terms that change meaning across pages against the actual product model. For AI OS, a product can span many repositories and have one GitHub Project. Check the issue location separately from all repositories that change.
+- Follow a new reader’s path across pages. An instruction should leave the reader with everything the next task assumes. Follow each link and compare the destination with its promise. A working link to the wrong exercise is an editorial finding. Use **Before you begin** for requirements, **Learn more** for explanation, **See an example** for a demonstration, **Try it yourself** for practice, **Next steps** for the next task and **Related documentation** for adjacent subjects. Use only what helps the reader.
+
 ### Tutorials and courses
 
 Teach one new thing at a time. Give each lesson **one goal, one short activity and one observable check**. Let the learner make a choice or attempt the task before showing the result. Explain what to notice and how to recover from a likely mistake.
