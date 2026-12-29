@@ -4,6 +4,8 @@ Two stories can both be ready and still need the same test account. Keep lasting
 
 A bug counts as one story for scheduling. Include the fix in the same product queue, with its own blockers, file reservations and test resources.
 
+Pass each worker the team's installation ID, trusted brain checkout and revision, product, application and verified GitHub identity. If a worker or reviewer will open a separate session in a linked worktree, [connect that path](installations.md#shared-repo) to the same installation first. Get approval for the planned local settings when agreeing on the worktree plan. A previously approved plan can cover these connections. Stop on a mismatch. Account for agents working for other teams when estimating available machine capacity.
+
 ## Read the live queue
 
 From the AI OS checkout, use the actual product slug and issue reference.

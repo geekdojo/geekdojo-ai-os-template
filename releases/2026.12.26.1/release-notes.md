@@ -2,6 +2,7 @@
 
 Choose how much to delegate and how many stories your team can work on at once. A product can span multiple repositories and share one GitHub Project.
 
+- **Work across teams.** [Connect separate client or division projects](../../process/installations.md) in Claude Code and Codex. Each session uses its own brain, board, company skills and review settings.
 - **Share private skills.** Add an optional [company plugin](../../process/company-plugins.md) during setup or later. Give it its own version and install it alongside Geekdojo AI OS. CI checks both plugins and upgrades check that the private files and registrations survive.
 
 - **Find your brain in the open.** Start at [index.md](../../index.md). Browse the company, engineering, program, product, branding and decision folders directly. Ordinary repository searches now find your decisions. Only settings and internal metadata stay under `.ai-os/`.

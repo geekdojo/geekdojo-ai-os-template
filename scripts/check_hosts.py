@@ -12,10 +12,6 @@ import datever
 from verify import PLUGIN, ROOT, SKILLS, check_bundle
 
 
-MARKET = PLUGIN + "-marketplace"
-IDENTIFIER = f"{PLUGIN}@{MARKET}"
-
-
 def profile(home):
     """Do not inherit credentials, a signed-in profile or an existing marketplace."""
     for folder in (".codex", ".claude", "tmp"):
@@ -45,6 +41,7 @@ def check_copy(source, installed, host, skills=None):
 
 
 def smoke(host, home, version, company=None):
+    market = company_plugin.marketplace(ROOT)
     env = profile(home)
 
     def plugin(*args):
@@ -62,22 +59,22 @@ def smoke(host, home, version, company=None):
     markets = json.loads(plugin("marketplace", "list", "--json"))
     rows = markets if claude else markets["marketplaces"]
     source = "path" if claude else "root"
-    if [row.get(source) for row in rows if row["name"] == MARKET] != [str(ROOT)]:
+    if [row.get(source) for row in rows if row["name"] == market] != [str(ROOT)]:
         raise ValueError(f"{host} did not register the marketplace from the candidate checkout")
 
     # Install from the same local catalog, then check both are enabled together.
     for name, _, _ in expected:
-        plugin("install" if claude else "add", f"{name}@{MARKET}")
+        plugin("install" if claude else "add", f"{name}@{market}")
     inventory = json.loads(plugin("list", "--json"))
     rows = inventory if claude else inventory["installed"]
     key = "id" if claude else "pluginId"
     for name, release, skills in expected:
-        identifier = f"{name}@{MARKET}"
+        identifier = f"{name}@{market}"
         matches = [row for row in rows if row[key] == identifier]
         if len(matches) != 1 or matches[0].get("enabled") is not True or matches[0].get("version") != release:
             raise ValueError(f"{host} did not enable exactly one {identifier} at {release}")
 
-        installed = home / f".{host}" / "plugins/cache" / MARKET / name / release
+        installed = home / f".{host}" / "plugins/cache" / market / name / release
         check_copy(ROOT / "plugins" / name, installed, host, skills)
         if claude:
             details = plugin("details", identifier)

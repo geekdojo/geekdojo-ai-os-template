@@ -1,5 +1,5 @@
 name: Geekdojo AI OS plugin checks
-description: Validate the catalogs and run the board suite. Check clean installs for releases and teams with a company plugin.
+description: Validate the catalogs and run the board suite. Check scoped installs on the template, releases and teams with a company plugin.
 inputs:
   release:
     description: Test installation in both assistants for an approved release candidate
@@ -24,7 +24,7 @@ runs:
         trap 'rm -rf -- "$tools"' EXIT
         cp "$GITHUB_ACTION_PATH"/package{,-lock}.json "$tools/"
         check_hosts="$RELEASE"
-        if [[ "$RELEASE" == false && -f .ai-os/company-plugin.json ]]; then
+        if [[ "$RELEASE" == false && ( "$GITHUB_REPOSITORY" == geekdojo/geekdojo-ai-os-template || -f .ai-os/company-plugin.json ) ]]; then
           check_hosts=true
         fi
         case "$check_hosts" in
@@ -42,4 +42,5 @@ runs:
         if [[ "$check_hosts" == true ]]; then
           "$tools/node_modules/.bin/codex" --version
           python3 -B scripts/check_hosts.py
+          python3 -B scripts/check_projects.py
         fi

@@ -235,8 +235,8 @@ def check_company(root, stage):
         raise ValueError("Company plugin files or opt-in changed. Review the differences with the owner.")
     if company_plugin.validate(stage) != team:
         raise ValueError("Company plugin configuration differs from the original team checkout.")
-    if not team:
-        return "No company plugin configured. The preview preserves that choice."
+    if company_plugin.marketplace(root) != company_plugin.marketplace(stage):
+        raise ValueError("Upgrade changes the team marketplace identity. Keep both team catalog names.")
 
     # Marketplace files are shared with upstream. Compare only the validated
     # company registrations, including any policy or metadata the team supplied.
@@ -247,8 +247,10 @@ def check_company(root, stage):
     for catalog, _ in company_plugin.CATALOGS.values():
         if (git(stage, "diff", "--name-only", "--", catalog)
                 or git(stage, "ls-files", "--others", "--", catalog)
-                or registration(root, catalog) != registration(stage, catalog)):
-            raise ValueError(f"Company plugin registration changed or unstaged in {catalog}. Review with the owner.")
+                or (team and registration(root, catalog) != registration(stage, catalog))):
+            raise ValueError(f"Plugin registration changed or unstaged in {catalog}. Review with the owner.")
+    if not team:
+        return "No company plugin configured. The preview preserves that choice."
     return f"Company plugin {team['name']} and both marketplace entries are unchanged."
 
 

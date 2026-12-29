@@ -18,7 +18,18 @@ const QUERY = `query($owner: String!, $number: Int!) { repositoryOwner(login: $o
       ... on PullRequest { isDraft number title repository { nameWithOwner } } }
     status: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
 } } } } } }`
-const SETUP = 'Start Claude Code in your AI OS root. Ask it to connect a GitHub Project in .ai-os/boards.json.'
+const SETUP = 'Ask Claude Code to connect a GitHub Project in the selected brain’s .ai-os/boards.json.'
+const UNBOUND = 'Cannot verify the AI OS installation. Check this project with welcome, then start a fresh session.'
+const REBOUND = 'AI OS installation changed. Start a fresh session in the intended project.'
+// Use only the profile's trusted resolver, never Python from the app or its worktree.
+const RESOLVE = [
+  'import os, pathlib, runpy, sys',
+  "home = pathlib.Path(os.environ.get('CLAUDE_CONFIG_DIR') or pathlib.Path.home() / '.claude')",
+  'if not home.is_absolute(): sys.exit(1)',
+  "path = home.resolve() / 'geekdojo-ai-os' / 'resolve-v1.py'",
+  'if not path.is_file() or path.resolve() != path: sys.exit(1)',
+  "runpy.run_path(str(path), run_name='__main__')",
+].join('\n')
 const ACCESS = "Could not read this project. GitHub's hourly limit may be used up, so try again later. If it still fails, check that gh is installed, signed in and allowed to read this GitHub Project."
 // The refusals a person can do something about, by the name GitHub gives them. Keep them in step with scripts/boards.py.
 const NO_ANSWER = 'gh got no answer from GitHub. Check that it is installed and signed in and that this session can go online.'
@@ -113,12 +124,37 @@ function refusal(answer: string): string {
 
 type Target = { board: Board, heading: string, more: string }
 
-async function connect($: EngineInterface, selection: string): Promise<Target | string> {
-  const root = (await $.state.get(ROOT)).value
-  if (!root) return SETUP
+function absolute(path: unknown): path is string {
+  return typeof path === 'string' && /^(?:\/|[A-Za-z]:[\\/]|\\\\)/.test(path) &&
+    !/[\u0000-\u001f]/.test(path) && !path.split(/[\\/]/).includes('..')
+}
+
+async function connect($: EngineInterface, pane: PaneState, selection: string): Promise<Target | string> {
+  const view = pane.generation
+  const cwd = (await $.state.get(ROOT)).value
+  if (!cwd) return UNBOUND
+  let brain: string, team: string, product: string | null
+  try {
+    const result = await $.process.run(['python3', '-I', '-B', '-c', RESOLVE, 'claude', cwd], { timeoutMs: 3_000 })
+    if (result.exitCode !== 0 || result.isStdoutTruncated || view !== pane.generation) return UNBOUND
+    const session = JSON.parse(result.stdout)
+    const { market, project } = session
+    if (structure(result.stdout) !== structure(JSON.stringify(session)) ||
+        typeof market !== 'string' || !/^ai-os-[1-9][0-9]*$/.test(market) ||
+        !absolute(session.brain) || !absolute(project) || !repository(session.team) || !repository(session.repository) ||
+        !(session.product === null || (typeof session.product === 'string' && slug.test(session.product)))) return UNBOUND
+    brain = session.brain
+    team = session.team
+    product = session.product
+    const binding = JSON.stringify([market, brain, team, project, session.repository, product])
+    if (pane.binding && pane.binding !== binding) return REBOUND
+    pane.binding = binding
+  } catch {
+    return UNBOUND
+  }
   let boards: Board[]
   try {
-    const path = root.replace(/[\\/]$/, '') + '/.ai-os/boards.json'
+    const path = brain.replace(/[\\/]$/, '') + '/.ai-os/boards.json'
     const source = await $.fs.read(path)
     const config = JSON.parse(source)
     if (structure(source) !== structure(JSON.stringify(config))) return SETUP
@@ -132,10 +168,15 @@ async function connect($: EngineInterface, selection: string): Promise<Target | 
     return SETUP
   }
 
+  if (product) {
+    if (selection && selection !== product) return 'This checkout is connected to ' + product + '. Open the team brain for other products.'
+    boards = boards.filter(board => board.product === product)
+    if (!boards.length) return SETUP
+  }
   const board = selection ? boards.find(one => one.product === selection) : boards[0]
   const choices = boards.map(one => one.product).join(', ')
   if (!board) return 'Use /ai-os-board with one of these products — ' + choices + '.'
-  const heading = board.product + ' · ' + board.owner + ' project ' + board.number + ' · ' + board.tracker
+  const heading = team + ' · ' + board.product + ' · ' + board.owner + ' project ' + board.number + ' · ' + board.tracker
   return { board, heading, more: boards.length > 1 ? ' Products — ' + choices : '' }
 }
 
@@ -171,6 +212,7 @@ async function snapshot($: EngineInterface, { board, heading, more }: Target): P
 
 type Read = { started: number, result: Promise<Snapshot | string> }
 type PaneState = {
+  binding?: string
   generation: number
   busy: boolean
   cache: Map<string, Snapshot>
@@ -248,10 +290,10 @@ async function refresh($: EngineInterface, pane: PaneState, target: Target, view
     return failed
   }
   if (click) {
-    const current = await connect($, target.board.product)
+    const current = await connect($, pane, target.board.product)
     if (view !== pane.generation) return
     if (typeof current === 'string' || current.heading !== target.heading) {
-      await $.state.set(SNAPSHOT, unavailable(CHANGED))
+      await $.state.set(SNAPSHOT, unavailable(typeof current === 'string' ? current : CHANGED))
       return
     }
     const message = await dispatch($, pane, view, result, click.selected, click.at)
@@ -267,7 +309,7 @@ async function press($: EngineInterface, pane: PaneState, board: Snapshot, view:
   if (view !== pane.generation) return
   const next = ++pane.generation
   const at = await $.clock.now()
-  const target = await connect($, board.product)
+  const target = await connect($, pane, board.product)
   if (next !== pane.generation) return
   if (typeof target === 'string' || target.heading !== board.heading) {
     const note = typeof target === 'string' ? target : CHANGED
@@ -301,6 +343,7 @@ export const register: Register = on => {
   const pane: PaneState = { generation: 0, busy: false, cache: new Map(), reads: new Map() }
   on('session.start', async ($, e, next) => {
     pane.generation++
+    pane.binding = undefined
     pane.busy = false
     pane.cache.clear()
     pane.reads.clear()
@@ -328,7 +371,7 @@ export const register: Register = on => {
 
   on('command.run', { command: PANE }, async ($, e) => {
     const view = ++pane.generation
-    const target = await connect($, (e.args ?? '').trim())
+    const target = await connect($, pane, (e.args ?? '').trim())
     if (view !== pane.generation) return { text: 'A newer board request is active.' }
     const board = typeof target === 'string' ? unavailable(target) : previous(pane, target)
     await $.state.set(SNAPSHOT, board)

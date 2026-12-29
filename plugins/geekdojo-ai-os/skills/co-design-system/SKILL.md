@@ -5,6 +5,8 @@ description: Apply or review a company or product design system. Use for icon me
 
 # Use and maintain the design system
 
+In a connected session, first run the assistant profile’s `geekdojo-ai-os/resolve-v1.py` with `python3 -I -B`, the host (`claude` or `codex`) and the session’s original folder. Use `CLAUDE_CONFIG_DIR` or `CODEX_HOME` (defaults `~/.claude` or `~/.codex`). Match the team, product and brain to the handoff. Stop on a conflict or missing connection. Follow [project routing](../../../../process/installations.md#connect) in the verified brain.
+
 Start in the trusted team AI OS checkout. Read its `AGENTS.md`, [brand guide](../../../../process/branding.md) and relevant product brief, even when the plugin is cached. Keep a preview or comparison local and read-only. Skip development startup, pulls, setup and external services for that work.
 
 For a request to browse the design system or see the asset catalog, use the [interactive viewer through os-view](../os-view/SKILL.md). A view by itself never connects a library, checks files, runs an audit or changes a profile.

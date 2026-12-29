@@ -5,6 +5,8 @@ description: Guide a product owner through one GitHub story with an observable o
 
 # Create a story
 
+In a connected session, first run the assistant profile’s `geekdojo-ai-os/resolve-v1.py` with `python3 -I -B`, the host (`claude` or `codex`) and the session’s original folder. Use `CLAUDE_CONFIG_DIR` or `CODEX_HOME` (defaults `~/.claude` or `~/.codex`). Match the team, product and brain to the handoff. Stop on a conflict or missing connection. Follow [project routing](../../../../process/installations.md#connect) in the verified brain.
+
 From the owner's AI OS Git root, read `AGENTS.md` and `process/creating-work.md` and follow its interview, confirmation and filing steps. If the current root is an app, ask for the AI OS checkout or use the explicitly handed-off path. Never use a cached plugin directory as the brain.
 
 - For a reported failure of existing behavior, use [create-bug](../create-bug/SKILL.md) to check for existing work before drafting.

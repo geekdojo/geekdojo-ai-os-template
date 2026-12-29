@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import company_plugin as company
@@ -49,6 +50,63 @@ class CompanyTests(unittest.TestCase):
         self.config = self.root / company.CONFIG
         self.plugin = add_company(self.root)
         self.page = self.plugin / "skills/shift-handoff/SKILL.md"
+
+    def test_identity_preserves_other_fields_formats_and_private_skills(self):
+        paths = [self.root / rel for rel, _ in company.CATALOGS.values()]
+        before = {}
+        for path in paths:
+            # A company can have other entries whose names or descriptions contain the same text.
+            data = {"owner": {"name": company.STARTER}, **json.loads(path.read_bytes())}
+            data["plugins"].append({"name": "other", "source": "./plugins/other", "note": company.STARTER})
+            before[path] = json.dumps(data, indent=4).encode()
+            path.write_bytes(before[path])
+        self.assertEqual(company.identify(self.root, 91), "ai-os-91")
+        self.assertEqual(company.marketplace(self.root), company.STARTER)
+        self.assertEqual({path: path.read_bytes() for path in paths}, before)
+        self.assertEqual(company.identify(self.root, 91, apply=True), "ai-os-91")
+        self.assertEqual(company.marketplace(self.root), "ai-os-91")
+        self.assertEqual(company.validate(self.root)["skills"], ["shift-handoff"])
+        with patch.object(company, "replace_catalog") as write:
+            self.assertEqual(company.identify(self.root, 91, apply=True), "ai-os-91")
+            with self.assertRaisesRegex(ValueError, "another repository"):
+                company.identify(self.root, 92, apply=True)
+            write.assert_not_called()
+        for path in paths:
+            self.assertEqual(path.read_bytes().replace(b"ai-os-91", company.STARTER.encode()), before[path])
+
+    def test_identity_rejects_invalid_ids_mismatches_and_redirection(self):
+        for repo_id in (True, 0, -55, 1.1, "51", None):
+            with self.subTest(repo_id=repo_id), self.assertRaises(ValueError):
+                company.identify(self.root, repo_id, apply=True)
+        path = self.root / company.CATALOGS["codex"][0]
+        original = json.loads(path.read_bytes())
+        for bad in ("ai-os-0", "ai-os-01", "ai-os-١", "ai-os-1", "other", None):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "marketplace"):
+                save(path, dict(original, name=bad))
+                company.identify(self.root, 1, apply=True)
+        save(path, original)
+        dest = path.rename(self.root / "other")
+        path.symlink_to(dest)
+        with self.assertRaisesRegex(ValueError, "redirected"):
+            company.identify(self.root, 1, apply=True)
+        self.assertEqual(json.loads(dest.read_bytes()), original)
+        self.assertEqual(json.loads((self.root / company.CATALOGS["claude"][0]).read_bytes())["name"], company.STARTER)
+
+    def test_second_write_race_rolls_back_first_without_overwriting_the_other_edit(self):
+        first, second = (self.root / rel for rel, _ in company.CATALOGS.values())
+        original = first.read_bytes()
+        changed = second.read_bytes() + b"  "
+        write = company.replace_catalog
+
+        def race(path, before, after):
+            if path == second:
+                second.write_bytes(changed)
+            write(path, before, after)
+
+        with patch.object(company, "replace_catalog", side_effect=race), self.assertRaisesRegex(ValueError, "changed"):
+            company.identify(self.root, 92, apply=True)
+        self.assertEqual(first.read_bytes(), original)
+        self.assertEqual(second.read_bytes(), changed)
 
     def test_optional_and_independent_of_unrelated_registrations(self):
         for file, _ in company.CATALOGS.values():

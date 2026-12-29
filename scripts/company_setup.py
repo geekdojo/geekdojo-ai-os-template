@@ -8,7 +8,6 @@ import tempfile
 
 sys.dont_write_bytecode = True
 import company_plugin as company
-from schedule import unique_object
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -19,7 +18,7 @@ def encoded(data):
 
 def plan(root, name, author, draft):
     """Return the proposed files and the original catalogs. Never edit the bundled plugin."""
-    if not company.valid_name(name) or name in (company.PLUGIN, company.PLUGIN + "-marketplace"):
+    if not company.valid_name(name) or name in (company.PLUGIN, company.STARTER):
         raise ValueError("Choose a distinct lowercase plugin name with letters, numbers and hyphens.")
     if not author.strip() or not author.isprintable():
         raise ValueError("Provide the company name on one line.")
@@ -49,15 +48,8 @@ def plan(root, name, author, draft):
         })),
     }
     originals = {}
-    for host, (relative, _) in company.CATALOGS.items():
-        path = root / relative
-        if path.resolve() != path or not path.is_file():
-            raise ValueError(f"Check the local catalog at {relative}.")
-        originals[relative] = path.read_bytes()
-        catalog = json.loads(originals[relative], object_pairs_hook=unique_object)
-        if not isinstance(catalog, dict):
-            raise ValueError(f"Check the existing AI OS registration in {relative}.")
-        company.catalog_entry(catalog, host, company.PLUGIN)
+    for host, (relative, raw, catalog) in company.catalogs(root).items():
+        originals[relative] = raw
         entries = catalog["plugins"]
         location = "./" + folder
         if any(p.get("name") == name or p.get("source") in (location, {"source": "local", "path": location})
@@ -82,20 +74,6 @@ def plan(root, name, author, draft):
     return files, originals
 
 
-def replace_catalog(path, expected, data):
-    """Leave the original intact on a failed write."""
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as out:
-        temporary = Path(out.name)
-    try:
-        temporary.write_bytes(data)
-        if path.resolve() != path or path.read_bytes() != expected:
-            raise ValueError("A catalog changed. Preview again.")
-        temporary.chmod(path.stat().st_mode & 0o777)
-        temporary.replace(path)
-    finally:
-        temporary.unlink(missing_ok=True)
-
-
 def apply(root, name, files, originals):
     """Refuse an existing plugin, a redirected path or a catalog edited after planning."""
     folder = root / "plugins" / name
@@ -112,7 +90,7 @@ def apply(root, name, files, originals):
             path = root / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             if relative in originals:
-                replace_catalog(path, originals[relative], data)
+                company.replace_catalog(path, originals[relative], data)
             else:
                 with path.open("xb") as stream:
                     stream.write(data)
@@ -124,7 +102,7 @@ def apply(root, name, files, originals):
             path = root / relative
             if path.resolve() == path and path.is_file() and path.read_bytes() == files[relative]:
                 if relative in originals:
-                    replace_catalog(path, files[relative], originals[relative])
+                    company.replace_catalog(path, files[relative], originals[relative])
                 else:
                     path.unlink()
         for path in [*sorted(folder.rglob("*"), reverse=True), folder]:

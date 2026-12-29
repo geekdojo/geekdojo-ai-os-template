@@ -5,6 +5,8 @@ description: On explicit owner request, close out an epic by checking its featur
 
 # Close out an epic
 
+In a connected session, first run the assistant profile’s `geekdojo-ai-os/resolve-v1.py` with `python3 -I -B`, the host (`claude` or `codex`) and the session’s original folder. Use `CLAUDE_CONFIG_DIR` or `CODEX_HOME` (defaults `~/.claude` or `~/.codex`). Match the team, product and brain to the handoff. Stop on a conflict or missing connection. Follow [project routing](../../../../process/installations.md#connect) in the verified brain.
+
 Follow [manual closeout](../../../../process/closeout.md) in the trusted team AI OS root. Require an explicit owner request for this scope. A request to check readiness is read-only. Never trigger from a completed development session, a merge, a passing test or the autonomy level.
 
 For a top-level request, run `python3 scripts/closeout.py epic 'REF' --product PRODUCT`. Keep one inventory for the entire epic.

@@ -1,5 +1,9 @@
 # Project rules
 
+## Bind the session to a team
+
+[Resolve the active project](installations.md#connect) once at startup, after moving to a new worktree and before acting on a changed handoff. Match the installation, brain path and revision to the manager's instructions. Use only the confirmed team's policies, company skills and storage locations. Show the full team name, product and application above the autonomy dots. Start a fresh session to change teams. If a repository belongs to two divisions, ask [which one owns this work](installations.md#shared-repo).
+
 ## Who decides
 
 [Autonomy](autonomy.md) determines where the team wants a human to step in. The starter suggests **Deliver**. The owner approves the plan, reviews the pull request and merges. Other presets let them keep every edit or delegate integration. Resolve the team's actual choice before taking action.

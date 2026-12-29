@@ -5,6 +5,8 @@ description: Take a registered story or bug from its issue reference through the
 
 # Work one issue
 
+In a connected session, first run the assistant profile’s `geekdojo-ai-os/resolve-v1.py` with `python3 -I -B`, the host (`claude` or `codex`) and the session’s original folder. Use `CLAUDE_CONFIG_DIR` or `CODEX_HOME` (defaults `~/.claude` or `~/.codex`). Match the team, product and brain to the handoff. Stop on a conflict or missing connection. Follow [project routing](../../../../process/installations.md#connect) in the verified brain.
+
 Use the trusted AI OS checkout supplied by the owner or manager. Ask for it if unknown. Never infer a code destination from the issue, a neighboring folder or the plugin cache. Commands below run at the AI OS root unless stated otherwise.
 
 For a bug, use the same story slot and approval process. Confirm the affected build, safe reproduction and expected behavior. Record a failing regression check before the fix and repeat it afterward. For an intermittent or unreproduced report, identify the uncertainty and agree on a way to verify the fix before claiming success. Route other findings using [the failure rules](../../../../process/rules.md#when-a-check-fails).

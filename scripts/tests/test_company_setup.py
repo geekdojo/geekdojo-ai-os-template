@@ -43,6 +43,13 @@ class CompanySetupTests(unittest.TestCase):
     def plan(self):
         return setup.plan(self.root, self.name, "Dispatch", self.draft)
 
+    def test_adding_a_plugin_keeps_the_verified_team_identity(self):
+        company.identify(self.root, 845, apply=True)
+        files, originals = self.plan()
+        setup.apply(self.root, self.name, files, originals)
+        self.assertEqual(company.marketplace(self.root), "ai-os-845")
+        self.assertEqual(company.validate(self.root)["name"], self.name)
+
     def test_preview_then_create_only_the_reviewed_plugin(self):
         before = self.snapshot()
         args = [self.name, "--author", "Dispatch", "--skill", str(self.draft)]

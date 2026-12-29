@@ -5,6 +5,8 @@ description: Coordinate separate issue sessions for one feature, schedule indepe
 
 # Manage a feature
 
+In a connected session, first run the assistant profile’s `geekdojo-ai-os/resolve-v1.py` with `python3 -I -B`, the host (`claude` or `codex`) and the session’s original folder. Use `CLAUDE_CONFIG_DIR` or `CODEX_HOME` (defaults `~/.claude` or `~/.codex`). Match the team, product and brain to the handoff. Stop on a conflict or missing connection. Follow [project routing](../../../../process/installations.md#connect) in the verified brain.
+
 Check product and program decisions where they exist. When the owner settles a lasting question across stories, [record it once](../../../../process/rules.md#record-a-decision), [update the brain](../../../../process/rules.md#keep-the-brain-current) and pass the reference to affected children. If an epic manager owns the conversation, route it there and reuse the resulting reference.
 
 Use the owner's trusted AI OS Git root or the explicit path in the handoff. Ask for it if unknown. Read `AGENTS.md`, `process/rules.md`, the brain index, current principles, exceptions, program, product briefs and decisions. Use `templates/work.md` and `process/scheduling.md` from that checkout. Never use the plugin cache for project knowledge. Confirm the tracker independently from each registered application remote and branch. Use full repository identities for all claims. Run the scheduler from AI OS and tests in each application. Give every child the AI OS path and revision, applicable decisions, issue URL, explicit app targets and current base revisions. Stop on a missing or conflicting target.

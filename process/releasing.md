@@ -8,6 +8,10 @@ Before each candidate, ask the maintainers what they tried in their own AI OS si
 
 Implement each approved idea in a clean template checkout. Review it as a new change with tests and upgrade instructions. Check that the public candidate contains no company plugin, opt-in, private registrations, team records, internal links or credentials. Never copy a private plugin or transfer a team’s permissions to new users.
 
+## Test projects together
+
+Run `python3 -B scripts/check_projects.py` with both CLIs. Verify simultaneous teams, shared application origins, a removed worktree, an unrelated folder and recovery after a missing brain. Use a new resolver filename and update the board and skill instructions together whenever shipped routing helpers change. Keep prior helpers available to installations on older releases. Never overwrite another team's active resolver.
+
 ## Review the bundled scanner
 
 Compare [the bundled scan](../.github/workflows/secret-scan.yml) with [Geekdojo’s shared scanner](https://github.com/geekdojo/.github/blob/main/.github/workflows/gitleaks.yml) before each candidate. The original source was commit `8a9d6a2711c1658ce79e0bdb8eae83d9b25a43f3`. Record the revision reviewed and any differences. Bring approved fixes into the template through normal review. Keep this comparison out of team CI.

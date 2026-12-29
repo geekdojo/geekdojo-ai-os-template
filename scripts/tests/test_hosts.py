@@ -17,6 +17,11 @@ class HostTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.home = Path(folder.name).resolve()
+        self.market = "ai-os-421"
+        self.identifier = f"{hosts.PLUGIN}@{self.market}"
+        catalog = patch.object(hosts.company_plugin, "marketplace", return_value=self.market)
+        catalog.start()
+        self.addCleanup(catalog.stop)
 
     def test_profile_does_not_reuse_credentials_or_existing_installs(self):
         with patch.dict(os.environ, {"HOME": "/live", "CODEX_HOME": "/live", "CLAUDE_CONFIG_DIR": "/live",
@@ -46,7 +51,7 @@ class HostTests(unittest.TestCase):
                 hosts.check_copy(plugin, self.home, "codex")
 
     def test_wrong_marketplace_stops_before_installation(self):
-        bad = [{"name": hosts.MARKET, "path": str(self.home)}]
+        bad = [{"name": self.market, "path": str(self.home)}]
         with patch.object(hosts.subprocess, "run") as command:
             command.return_value.stdout = json.dumps(bad)
             with self.assertRaisesRegex(ValueError, "marketplace"):
@@ -75,25 +80,25 @@ class HostTests(unittest.TestCase):
 
     def test_both_hosts_install_company_alongside_core_at_its_own_version(self):
         company = {"name": "dispatch-team", "skills": ["shift-handoff"], "version": "0.2.0"}
-        team = f"dispatch-team@{hosts.MARKET}"
+        team = f"dispatch-team@{self.market}"
         for host in ("codex", "claude"):
             home = self.home / host
             home.mkdir()
             claude = host == "claude"
             action = "install" if claude else "add"
             key = "id" if claude else "pluginId"
-            market = [{"name": hosts.MARKET, "path" if claude else "root": str(hosts.ROOT)}]
-            rows = [{key: hosts.IDENTIFIER, "version": "1.0.0", "enabled": True},
+            market = [{"name": self.market, "path" if claude else "root": str(hosts.ROOT)}]
+            rows = [{key: self.identifier, "version": "1.0.0", "enabled": True},
                     {key: team, "version": "0.2.0", "enabled": True}]
             responses = {
                 ("marketplace", "add", "./"): "",
                 ("marketplace", "list", "--json"): json.dumps(market if claude else {"marketplaces": market}),
-                (action, hosts.IDENTIFIER): "", (action, team): "",
+                (action, self.identifier): "", (action, team): "",
                 ("list", "--json"): json.dumps(rows if claude else {"installed": rows}),
             }
             if claude:
                 responses[("validate", "--strict", "./plugins/dispatch-team")] = ""
-                responses[("details", hosts.IDENTIFIER)] = f"Skills ({len(hosts.SKILLS)}) " + ", ".join(hosts.SKILLS)
+                responses[("details", self.identifier)] = f"Skills ({len(hosts.SKILLS)}) " + ", ".join(hosts.SKILLS)
                 responses[("details", team)] = "Skills (1) shift-handoff"
 
             def run(args, **kwargs):
@@ -104,7 +109,7 @@ class HostTests(unittest.TestCase):
                     patch.object(hosts, "check_copy") as check, patch("builtins.print"):
                 hosts.smoke(host, home, "1.0.0", company)
                 self.assertCountEqual([tuple(item.args[0][2:]) for item in command.call_args_list], responses)
-                cache = home / f".{host}/plugins/cache" / hosts.MARKET
+                cache = home / f".{host}/plugins/cache" / self.market
                 self.assertEqual(check.call_args_list, [
                     call(hosts.ROOT / "plugins" / hosts.PLUGIN, cache / hosts.PLUGIN / "1.0.0", host, hosts.SKILLS),
                     call(hosts.ROOT / "plugins/dispatch-team", cache / "dispatch-team/0.2.0", host, company["skills"]),
@@ -120,9 +125,9 @@ class HostTests(unittest.TestCase):
                     hosts.smoke(host, failed, "1.0.0", company)
 
     def test_disabled_or_wrong_version_cannot_pass_on_exit_code_alone(self):
-        market = {"marketplaces": [{"name": hosts.MARKET, "root": str(hosts.ROOT)}]}
+        market = {"marketplaces": [{"name": self.market, "root": str(hosts.ROOT)}]}
         for enabled, version in ((False, "1.0.0"), (True, "0.9.0")):
-            status = {"installed": [{"pluginId": hosts.IDENTIFIER, "enabled": enabled, "version": version}]}
+            status = {"installed": [{"pluginId": self.identifier, "enabled": enabled, "version": version}]}
             folder = self.home / version
             folder.mkdir()
             with patch.object(hosts.subprocess, "run") as command:

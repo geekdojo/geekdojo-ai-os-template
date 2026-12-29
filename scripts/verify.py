@@ -12,7 +12,7 @@ sys.dont_write_bytecode = True
 from autonomy import validate as check_autonomy
 import branding
 import brain_links
-from brain_links import links
+from brain_links import field_values, links, repositories
 from brain_paths import BRIEF_TEMPLATES, brain_pages, is_brain_page
 import company_plugin
 from company_plugin import CATALOGS, PLUGIN, SKILLS
@@ -39,8 +39,9 @@ REQUIRED = (
     "templates/work.md", "templates/review.md", "templates/exception.md", "templates/setup-examples.md",
 ) + tuple("process/" + name + ".md" for name in (
     "releasing", "updating", "branding", "drift-audit", "autonomy", "scheduling", "checks", "rules",
-    "setup", "bootstrap", "company-plugins", "creating-work", "boards", "closeout", "records", "dependencies",
+    "installations", "setup", "bootstrap", "company-plugins", "creating-work", "boards", "closeout", "records", "dependencies",
 )) + tuple("scripts/" + name for name in (
+    "installations.py", "session.py", "project_settings.py", "check_projects.py",
     "company_plugin.py", "company_setup.py",
     "datever.py", "plugin_ci.py", "check_hosts.py", "updates.py", "upgrade.py", "branding.py", "design_system.py", "preferences.py",
     "view.py", "design_view.py", "design-view/index.html", "design-view/style.css", "design-view/app.js",
@@ -48,7 +49,7 @@ REQUIRED = (
     "checks.py", "schedule.py", "boards.py", "states.py", "closeout.py", "records.py", "dependencies.py",
     "frontier.py", "examples/queue.json", "examples/expense.py", "recipes/decisions.py", "recipes/regression.py",
 )) + tuple("scripts/tests/test_" + name + ".py" for name in (
-    "company_plugin", "company_setup",
+    "installations", "project_settings", "company_plugin", "company_setup",
     "datever", "plugin_ci", "hosts", "updates", "upgrade", "branding", "design_system", "preferences", "view", "design_view",
     "autonomy", "review_diff", "review_worktree", "brain_links", "boards", "states", "closeout", "records",
     "dependencies", "frontier", "schedule", "checks", "recipes", "bundle",
@@ -101,8 +102,8 @@ def check_bundle(root):
     if hooks.get("modules") != ["./register.tsx"]:
         raise ValueError("list only ./register.tsx in the Claude Code board module array in hooks/hooks.json")
     versions = set()
-    for host, (catalog_file, _) in CATALOGS.items():
-        company_plugin.catalog_entry(metadata(root, catalog_file), host, PLUGIN)
+    company_plugin.marketplace(root)
+    for host in CATALOGS:
         manifest = metadata(root, f"plugins/{PLUGIN}/.{host}-plugin/plugin.json")
         version = manifest.get("version")
         if manifest.get("name") != PLUGIN or not isinstance(version, str) or not version.strip():
@@ -169,42 +170,9 @@ def brain_started(root):
     )
 
 
-def field_values(brief, label):
-    """Only visible fields can register destinations. Ignore comments and example code."""
-    marker = re.compile(rf"^ {{0,3}}- \*\*{re.escape(label)}\*\*[ \t]*—[ \t]*(.*)$", re.I)
-    original = brief.splitlines()
-    values = []
-    # Keep literal backticks for validation. Link indexing replaces code spans
-    # with the word "code", which could itself be a real repository name.
-    for number, line in brain_links.source_lines(brief):
-        if match := marker.match(line):
-            # Allow a trailing note, but never join a name across an HTML comment.
-            if not original[number - 1].startswith(line.rstrip()):
-                raise ValueError(f"move comments outside the {label} field on line {number}")
-            values.append(match[1].strip())
-    return values
-
-
 def board_field(brief, label, pattern):
     values = field_values(brief, label)
     return len(values) == 1 and re.fullmatch(pattern, values[0], re.I | re.ASCII)
-
-
-def repositories(brief):
-    """Return the default issue repository, application sources and all valid issue locations."""
-    defaults = field_values(brief, "Issue tracker")
-    if len(defaults) > 1:
-        raise ValueError("give the product one default Issue tracker in its brief")
-    apps = set()
-    for source in field_values(brief, "Source"):
-        match = re.match(rf"https://github\.com/({TRACKER})/?(?=$|[\s,])", source, re.ASCII | re.I)
-        if match:
-            apps.add(match[1].casefold())
-    issues = defaults + field_values(brief, "Issue repository")
-    if any(not re.fullmatch(TRACKER, repo) or repo.split("/")[1] in (".", "..") for repo in [*issues, *apps]):
-        raise ValueError("give each issue repository in the product brief a plain OWNER/REPO name")
-    default = defaults[0].casefold() if defaults else None
-    return default, apps, apps | {repo.casefold() for repo in issues}
 
 
 def records_repositories(products):

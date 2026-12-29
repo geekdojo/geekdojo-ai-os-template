@@ -5,6 +5,8 @@ description: Set up or revise company or product branding in the shared AI OS br
 
 # Maintain company and product branding
 
+In a connected session, first run the assistant profile’s `geekdojo-ai-os/resolve-v1.py` with `python3 -I -B`, the host (`claude` or `codex`) and the session’s original folder. Use `CLAUDE_CONFIG_DIR` or `CODEX_HOME` (defaults `~/.claude` or `~/.codex`). Match the team, product and brain to the handoff. Stop on a conflict or missing connection. Follow [project routing](../../../../process/installations.md#connect) in the verified brain.
+
 Work from the trusted team AI OS checkout. Read its `AGENTS.md`, [branding guide](../../../../process/branding.md), [brain index](../../../../index.md) and affected product briefs. Resolve those paths in that checkout, even when the plugin is cached. Keep applications and asset stores untouched. Never initialize the public template.
 
 ## Agree on scope

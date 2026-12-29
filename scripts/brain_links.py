@@ -75,6 +75,42 @@ INLINE = re.compile(r"(?<!\\)" + LABEL + r"\(\s*(?:" + DESTINATION
 REFERENCE = re.compile(r"^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*\n?[ \t]*(?:" + DESTINATION + r")", re.M)
 
 
+TRACKER = r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+"
+
+
+def field_values(brief, label):
+    """Only visible fields can register destinations. Ignore comments and example code."""
+    marker = re.compile(rf"^ {{0,3}}- \*\*{re.escape(label)}\*\*[ \t]*—[ \t]*(.*)$", re.I)
+    original = brief.splitlines()
+    values = []
+    # Keep literal backticks for validation. Link indexing replaces code spans
+    # with the word "code", which could itself be a real repository name.
+    for number, line in source_lines(brief):
+        if match := marker.match(line):
+            # Allow a trailing note, but never join a name across an HTML comment.
+            if not original[number - 1].startswith(line.rstrip()):
+                raise ValueError(f"move comments outside the {label} field on line {number}")
+            values.append(match[1].strip())
+    return values
+
+
+def repositories(brief):
+    """Return the default issue repository, application sources and all valid issue locations."""
+    defaults = field_values(brief, "Issue tracker")
+    if len(defaults) > 1:
+        raise ValueError("give the product one default Issue tracker in its brief")
+    apps = set()
+    for source in field_values(brief, "Source"):
+        match = re.match(rf"https://github\.com/({TRACKER})/?(?=$|[\s,])", source, re.ASCII | re.I)
+        if match:
+            apps.add(match[1].casefold())
+    issues = defaults + field_values(brief, "Issue repository")
+    if any(not re.fullmatch(TRACKER, repo) or repo.split("/")[1] in (".", "..") for repo in [*issues, *apps]):
+        raise ValueError("give each issue repository in the product brief a plain OWNER/REPO name")
+    default = defaults[0].casefold() if defaults else None
+    return default, apps, apps | {repo.casefold() for repo in issues}
+
+
 def destinations(text, *, direct=False):
     source = visible_text(text)
     for pattern in ((INLINE,) if direct else (INLINE, REFERENCE)):
