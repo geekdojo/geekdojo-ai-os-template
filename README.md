@@ -1,6 +1,17 @@
 # Geekdojo AI OS
 
-**For Claude Code and Codex.** If someone asked you to set up Geekdojo AI OS, start with the [assistant setup instructions](process/bootstrap.md). If someone is joining the team that owns this repository, start with [welcome](plugins/geekdojo-ai-os/skills/welcome/SKILL.md). For an existing team looking for a new release, [update the team copy](#update-a-team-copy). Read the relevant instructions before taking action. You can start without a plugin or a clone. If links are unavailable, read those files from this repository using GitHub CLI.
+**For Claude Code and Codex.** If someone asks you to set up Geekdojo AI OS, start with the [assistant setup instructions](process/bootstrap.md). If they’re joining an existing team, start with [welcome](plugins/geekdojo-ai-os/skills/welcome/SKILL.md) in that team’s repository. For an existing team looking for a new release, [update the team copy](#update-a-team-copy). Read the relevant instructions before taking action.
+
+<details>
+<summary>Read the full setup guide with GitHub CLI</summary>
+
+If the setup link fails or returns only a summary, run this from any folder. It displays the complete guide for a new team. You can read it before cloning the template or installing the plugin.
+
+```sh
+gh api --hostname github.com -H 'Accept: application/vnd.github.raw' repos/geekdojo/geekdojo-ai-os-template/contents/process/bootstrap.md
+```
+
+</details>
 
 Give each new coding session the same product context and a shared process for delivering changes. Create a separate AI OS repository from this template for each team. Keep the applications it supports in their own repositories.
 
