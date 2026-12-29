@@ -48,6 +48,41 @@ class Projects(unittest.TestCase):
         install.write_registry(self.host, {self.market: self.binding})
         self.sources.return_value = [(self.market, str(self.brain))]
 
+    def test_check_local_is_silent_until_this_assistant_needs_refresh(self):
+        self.register()
+        self.active.return_value = {"geekdojo-ai-os@ai-os-101": self.version}
+        for host in ("claude", "codex"):
+            if host == "codex":
+                session.directory(host).mkdir(parents=True)
+                install.write_registry(host, {self.market: self.binding})
+            before = session.registry(host)
+            with patch.object(install, "github", side_effect=AssertionError("unexpected GitHub call")), \
+                    patch.object(install, "connect", side_effect=AssertionError("unexpected install")):
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    install.main(["check-local", host])
+                self.assertEqual(out.getvalue(), "")
+                with patch.object(install, "active", return_value={"geekdojo-ai-os@ai-os-101": "1.0.0"}):
+                    with self.assertRaisesRegex(ValueError, f"connect {host}"):
+                        install.main(["check-local", host])
+                with patch.object(install, "active", return_value={"geekdojo-ai-os@ai-os-202": self.version}):
+                    with self.assertRaisesRegex(ValueError, "unexpected plugins"):
+                        install.main(["check-local", host])
+            self.assertEqual(session.registry(host), before)
+
+    def test_check_local_includes_only_the_company_plugin_previously_enabled(self):
+        self.register()
+        self.binding["plugins"].append("team-tools")
+        install.write_registry("claude", {self.market: self.binding})
+        path = self.brain / "plugins/team-tools/.claude-plugin/plugin.json"
+        path.parent.mkdir(parents=True)
+        path.write_text('{"version":"2.0.0"}', encoding="utf-8")
+        self.active.return_value = {"geekdojo-ai-os@ai-os-101": self.version, "team-tools@ai-os-101": "1.0.0"}
+        with self.assertRaisesRegex(ValueError, "team-tools 2.0.0"):
+            install.main(["check-local", "claude"])
+        self.sources.return_value = [(self.market, "/different")]
+        with self.assertRaisesRegex(ValueError, "different source"):
+            install.main(["check-local", "claude"])
+
     def test_preview_does_not_register_or_change_catalogs(self):
         install.main(["connect", "claude", "--initialize"])
         self.assertEqual(install.company.marketplace(self.brain), install.company.STARTER)

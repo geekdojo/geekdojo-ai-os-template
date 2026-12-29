@@ -161,7 +161,7 @@ def main(argv=None):
     parser.add_argument("--team", type=Path, help="existing team checkout, including one that predates os-update")
     commands = parser.add_subparsers(dest="action", required=True)
     prompt = commands.add_parser("check", allow_abbrev=False)
-    prompt.add_argument("--if-due", action="store_true", help="weekly check for a top-level team session")
+    prompt.add_argument("--if-due", action="store_true", help="rate-limit an explicit check on this clone")
     stage = commands.add_parser("prepare", allow_abbrev=False)
     stage.add_argument("version")
     stage.add_argument("--sha", required=True, help="approved release commit from check")

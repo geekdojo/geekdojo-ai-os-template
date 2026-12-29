@@ -14,7 +14,7 @@ Start here to understand your team’s products and the decisions behind them. E
 
 For the first setup, run `os-setup`. Replace each marked prompt in your working pages with an agreed answer or an explicit open question. Keep only the examples the owner has adopted as team guidance. Keep the blank forms available for future records. Run `python3 scripts/verify.py --brain` from the AI OS root to check the structure. The check validates declared scope and links. Confirm the meaning with the owner. Then open a fresh session and try the steps below. From then on agents keep these pages current and push their changes straight to the default branch. [The rules](process/rules.md#keep-the-brain-current) say how.
 
-Ask `os-view` to show the brain as Markdown or a searchable local DocFX site. Use `os-drift-audit` for a separate, focused comparison of the brain and the product. Viewing or opening a session never starts an audit. At the first ordinary development session due each week, the assistant checks for an AI OS release. Ask `os-update` to explain it. Only the owner can approve installation.
+Ask `os-view` to show the brain as Markdown or a searchable local DocFX site. Use `os-drift-audit` for a separate, focused comparison of the brain and the product. Viewing or opening a session never starts an audit. A [weekly workflow](process/updating.md#weekly-check) routes release notices to team administrators. Your assistant checks your local plugins against the version your team adopted. Ask `os-update` to explain it. Only the owner can approve installation.
 
 ## Start a session
 

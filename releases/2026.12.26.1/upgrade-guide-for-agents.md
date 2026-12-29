@@ -54,6 +54,8 @@ Apply this guide only in a separate preview of a team AI OS checkout. Follow the
 
 11. **Keep [company skills](../../process/company-plugins.md) separate.** Run the [company plugin comparison](../../process/updating.md#review-changes) after resolving conflicts and again before installation. Preserve the team's choice, plugin version, files and both registrations. Never add a company plugin as part of an update.
 
+12. **Review release notices.** Show the owner the weekly `.github/workflows/update-notices.yml` workflow, its issue permission and its default-branch behavior. Preserve `.ai-os/administrators.json` if present. If missing, keep automatic notifications off until the owner separately [chooses administrators](../../process/updating.md#manage-administrators). After adoption, [check local versions](../../process/updating.md#refresh-your-assistant) in each connected assistant.
+
 Review any custom PR or board reporting with the [draft handoff procedure](../../process/checks.md#from-draft-to-handoff). The checks helper now expects a non-draft PR by default. Use `--draft` for internal verification of a draft only. Keep drafts out of user updates at every autonomy level. Leave existing PRs and board entries untouched during the upgrade.
 
 When combining custom plan templates, keep the [owner briefing](../../process/autonomy.md#brief-the-owner) and full technical record together. Preserve the team's existing approval steps. No settings migration is needed for the briefing.
@@ -70,7 +72,7 @@ When combining custom plan templates, keep the [owner briefing](../../process/au
 - For each product, run `python3 scripts/autonomy.py --product PRODUCT` and check a representative application and story with its actual identifiers. Compare approvals and limits with the owner's decision. Run `python3 scripts/preferences.py`. Check any team tests. A failed check stops installation.
 - Review any custom [scheduling instructions](../../process/scheduling.md#paths-and-shared-resources). Keep current reservations. Use actual repository-relative filenames and stable shared resource IDs. If a team has been substituting a URL or wildcard for a path, confirm the files with the owner of that work before scheduling another worker.
 - Check the `Owner briefing` against the effective preset and any mandatory human implementation or plan requirement. A request for a shorter summary must leave those stops intact.
-- Present the differences, pending external steps and original commit to the owner. Install only the exact approved result. Refresh the plugin on each machine and confirm all eighteen skills load in new sessions. Verify one existing product and its brand guidance if configured. Follow its product and program decisions in the team checkout, or confirm the session reports that none apply.
+- Present the differences, pending external steps and original commit to the owner. Install only the exact approved result. Refresh the plugin on each machine and confirm all 21 core skills load in new sessions. Verify one existing product and its brand guidance if configured. Follow its product and program decisions in the team checkout, or confirm the session reports that none apply.
 
 ## Rollback
 

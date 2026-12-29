@@ -8,6 +8,7 @@ import subprocess
 import unicodedata
 from uuid import uuid4
 
+import administrators
 import company_plugin
 import datever
 from brain_paths import ROOT_PAGES, SECTIONS
@@ -226,6 +227,8 @@ def check_company(root, stage):
         raise ValueError("Review and stage each merge resolution before checking the company plugin.")
 
     team = company_plugin.validate(root)
+    if git(stage, "status", "--porcelain=v1", "--untracked-files=all", "--", administrators.CONFIG):
+        raise ValueError("Keep the original team administrator list. Change it separately after the upgrade.")
     protected = [company_plugin.CONFIG]
     if team:
         protected.append("plugins/" + team["name"])

@@ -6,16 +6,33 @@ Each team can run a different version. Confirm the team, GitHub account and prim
 
 ## Weekly check
 
-At the start of an ordinary top-level development session in your team checkout, the assistant runs the first command. Only the first due session checks GitHub. Use the second command to check immediately.
+Your team’s copy checks for a stable Geekdojo AI OS release every Monday using the **AI OS release notices** workflow in GitHub Actions. It works even if nobody opens an assistant. With the owner's approved administrator list, the workflow files a single maintenance issue in the team AI OS repository and assigns it to those people. The issue links to the release notes and agent guide and includes an `os-update` prompt. It never installs anything or adds the issue to a product board. Exclude these notices from any automatic Project imports you manage.
+
+Record the decision in the issue. Closing it keeps the same release from being proposed again. A later release gets its own issue. If a release has the same DateVer as your copy but its source is missing from team history, review the starting revision with the owner. If there is no stable release, the workflow files nothing.
+
+For an immediate read-only check, ask `os-update` or run `python3 scripts/updates.py check` from your trusted team root. The release lookup sends no team files or installed version. Only the owner can authorize preparation or installation. Administrators receive notices and help maintain the brain. This designation grants no GitHub permissions or additional authority.
+
+## Manage administrators
+
+During `os-setup`, your assistant proposes the authenticated GitHub user and asks who else should receive notices. Confirm that this is the intended account. The team needs Issues and GitHub Actions enabled in its private or internal AI OS repository. The workflow needs read access to contents and write access to issues. The two marketplace catalogs must already identify the team. See [project connections](installations.md#connect).
+
+To change the list later, ask your assistant in your team’s AI OS folder. For example, “Add Sam as an administrator for release notices.” Use Sam’s actual GitHub login. For manual changes, preview the relevant command.
 
 ```sh
-python3 scripts/updates.py check --if-due
-python3 scripts/updates.py check
+python3 scripts/administrators.py configure
+python3 scripts/administrators.py configure --add LOGIN
+python3 scripts/administrators.py configure --remove LOGIN
 ```
 
-The weekly check reads the official template's latest stable release. The request contains no team files, repository name or installed version. It stores a timestamp, the installed DateVer and the result of the check under the clone’s Git metadata. Worktrees share the record. A successful check lasts seven days. A failed one can retry the next day. When versions match, the checker also compares the published source with the original template tree or a prior release merge. A team created before the tag may need the final fixes under the same DateVer. If the source is missing, confirm the original baseline before preparing that preview. No session means no check. There is no background service. A failure leaves development available and means the release status is unknown.
+The first preview proposes the signed-in login for a new installation and preserves an existing list. Combine or repeat `--add` and `--remove` to keep one to ten eligible individuals. Check the repository and proposed recipients. With explicit owner approval, repeat that command with `--apply`, review `.ai-os/administrators.json` and commit that file through your team's normal process. The new list applies to future issues. A team without this file receives no automatic notices. Older teams can configure it after upgrading without repeating setup.
 
-When a newer version is available, show a single short notice with the release link. Keep the current task moving. Opening the link, reading release instructions or scheduling a check never installs an update.
+On the default branch check **Actions → AI OS release notices**. A failed check leaves availability unknown. Verify the issue settings, workflow permissions and assignee access. Inspect existing maintenance issues for an incomplete assignment before retrying. Running the workflow manually against the default branch can create a real issue.
+
+## Refresh your assistant
+
+After the owner integrates an update, pull the team's approved changes. In a development session the assistant checks only the plugins this team enabled on this computer. To check manually from the connected team root, run `python3 scripts/installations.py check-local claude` or substitute `codex`. A match produces no message. This local comparison requires no GitHub release lookup.
+
+If versions differ, preview `python3 scripts/installations.py connect claude` or substitute `codex`. Confirm the same team, plugin choices and paths. Apply the reviewed refresh with `--apply` only after approval. Repeat for the other assistant if you use both. Start a fresh session and verify one familiar product, its board and a known decision. When sessions cannot start due to a version difference, perform these checks from the trusted team root first. For an uncertain source or conflicting team, resolve the [connection](installations.md#connect) before making changes.
 
 ## First upgrade for an older team
 
@@ -49,6 +66,7 @@ The helper checks the release again, fetches its exact tag and verifies the comm
 
 ## Review changes
 
+- Preserve `.ai-os/administrators.json` unchanged. A team without a list can opt in separately after the upgrade. Review `.github/workflows/update-notices.yml` and the permissions it requests.
 - Compare new core names with your company plugin and its skills. The [Content domain](content.md) reserves `content-plan`, `content-write` and `content-review`. If a name collides, leave the private files intact. Agree on a distinct name with the owner, make that separate change in the original team checkout and prepare a fresh preview. Other `content-` names remain available.
 - Inspect `git status`, `git diff`, `git diff --cached ORIGINAL_TEAM_COMMIT` and `git ls-files -u`. Compare against the original inventory. Verify the staged merge parent with `git rev-parse MERGE_HEAD`. Inspect any new scripts, workflows, permissions or hooks before execution.
 - Review the release's migration instructions against each existing product, board, approval rule, preference, decision, custom skill and workflow. Existing team records take precedence. New defaults need the owner's decision if they would change behavior. Only migrate a team record when the guide calls for it and the owner agrees. A clean merge can still alter behavior.

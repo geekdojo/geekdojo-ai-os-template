@@ -10,6 +10,7 @@ import sys
 
 sys.dont_write_bytecode = True
 from autonomy import validate as check_autonomy
+import administrators
 import branding
 import brain_links
 from brain_links import field_values, links, repositories
@@ -29,6 +30,7 @@ REQUIRED = (
     f"plugins/{PLUGIN}/types/index.d.ts", f"plugins/{PLUGIN}/tests/board.test.tsx",
     "AGENTS.md", "CLAUDE.md", ".github/ISSUE_TEMPLATE/story.md", ".github/ISSUE_TEMPLATE/work.md",
     ".github/ISSUE_TEMPLATE/feature.md", ".github/ISSUE_TEMPLATE/epic.md",
+    ".github/workflows/update-notices.yml",
     ".github/workflows/ai-os.yml", ".github/workflows/gitleaks.yml", ".github/workflows/secret-scan.yml",
     ".github/actions/plugin-checks/action.yml", ".github/actions/plugin-checks/package.json",
     ".github/actions/plugin-checks/package-lock.json",
@@ -41,7 +43,7 @@ REQUIRED = (
     "releasing", "updating", "branding", "content", "drift-audit", "autonomy", "scheduling", "checks", "rules",
     "installations", "setup", "bootstrap", "company-plugins", "creating-work", "boards", "closeout", "records", "dependencies",
 )) + tuple("scripts/" + name for name in (
-    "installations.py", "session.py", "project_settings.py", "check_projects.py",
+    "administrators.py", "installations.py", "session.py", "project_settings.py", "check_projects.py",
     "company_plugin.py", "company_setup.py",
     "datever.py", "plugin_ci.py", "check_hosts.py", "updates.py", "upgrade.py", "branding.py", "design_system.py", "preferences.py",
     "view.py", "design_view.py", "design-view/index.html", "design-view/style.css", "design-view/app.js",
@@ -49,7 +51,7 @@ REQUIRED = (
     "checks.py", "schedule.py", "boards.py", "states.py", "closeout.py", "records.py", "dependencies.py",
     "frontier.py", "examples/queue.json", "examples/expense.py", "recipes/decisions.py", "recipes/regression.py",
 )) + tuple("scripts/tests/test_" + name + ".py" for name in (
-    "installations", "project_settings", "company_plugin", "company_setup",
+    "administrators", "installations", "project_settings", "company_plugin", "company_setup",
     "datever", "plugin_ci", "hosts", "updates", "upgrade", "branding", "design_system", "preferences", "view", "design_view",
     "autonomy", "review_diff", "review_worktree", "brain_links", "boards", "states", "closeout", "records",
     "dependencies", "frontier", "schedule", "checks", "recipes", "bundle",
@@ -96,6 +98,7 @@ def check_bundle(root):
     template = "decisions/template.md"
     check_decision_record(template, read(root, template), template=True)
     load_preferences(root)
+    administrators.load(root)
     check_boards(metadata(root, ".ai-os/boards.json"))
     check_autonomy(metadata(root, ".ai-os/autonomy.json"))
     hooks = metadata(root, f"plugins/{PLUGIN}/hooks/hooks.json")
