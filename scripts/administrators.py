@@ -133,14 +133,20 @@ def notify(root):
     # List open and closed issues directly, avoiding search indexing delays and PRs.
     title = f"Review Geekdojo AI OS {release.version}"
     marker = f"<!-- geekdojo-ai-os-release:{release.version} -->"
+    # Remember the original recipients without pinging them again. Changing
+    # the configuration only affects future release notices.
+    expected = {name.lower() for name in names}
+    recipients = f"<!-- geekdojo-ai-os-recipients: {','.join(sorted(expected))} -->"
     pages = api(f"repos/{repo}/issues?state=all&creator=github-actions%5Bbot%5D&per_page=100", pages=True)
     for page in pages:
         for item in page:
             if "pull_request" in item:
                 continue
             if marker in (item["body"] or "") or item["title"] == title:
-                if item["state"] == "open" and not item["assignees"]:
-                    raise ValueError(f"Review unassigned issue #{item['number']}. Do not file a duplicate.")
+                if item["state"] == "open":
+                    assigned = {a["login"].lower() for a in item["assignees"]}
+                    if not assigned or (recipients in (item["body"] or "") and not expected <= assigned):
+                        raise ValueError(f"Review assignments on issue #{item['number']}. Do not file a duplicate.")
                 print(f"Already tracked by issue #{item['number']}.")
                 return
 
@@ -151,7 +157,7 @@ def notify(root):
     summary = (f"Installed {local}. Review the new stable release." if local != release.version else
                f"The installed version says {local}, but the stable source is missing from the history. "
                "Verify the team's starting revision before preparing an upgrade.")
-    body = (f"{marker}\n{summary}\n\n"
+    body = (f"{marker}\n{recipients}\n{summary}\n\n"
             f"[Release notes]({updates.PUBLIC}/releases/tag/{release.version}) · "
             f"[Agent guide]({release.guide})\n\n"
             f"> Run os-update to check Geekdojo AI OS {release.version}. Explain changes, "
@@ -159,7 +165,7 @@ def notify(root):
             "Only the team owner can approve an upgrade. Record the decision here and close this issue "
             "when done. Keep this maintenance issue off product boards.")
     issue = api(f"repos/{repo}/issues", data={"title": title, "body": body, "assignees": names})
-    if {a["login"].lower() for a in issue["assignees"]} != {n.lower() for n in names}:
+    if {a["login"].lower() for a in issue["assignees"]} != expected:
         raise ValueError(f"Review assignments on issue #{issue['number']}. Do not file a duplicate.")
     print(f"Created release issue #{issue['number']}.")
 

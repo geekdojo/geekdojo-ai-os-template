@@ -171,6 +171,20 @@ class Administrators(unittest.TestCase):
                 admin.notify(self.root)
         self.assertEqual(len(self.created), 1)
 
+    def test_partial_assignment_still_warns_on_retry_without_assigning_new_admins(self):
+        admin.configure(self.root, ["Bo"], [], True)
+        admin.notify(self.root)
+        issue = self.issues[-1][0]
+        issue["assignees"] = [{"login": "Alice"}]
+        with self.assertRaisesRegex(ValueError, "issue #45"):
+            admin.notify(self.root)
+        issue["assignees"].append({"login": "bo"})
+        admin.notify(self.root)
+        admin.configure(self.root, ["Cy"], [], True)
+        admin.notify(self.root)
+        self.assertEqual(len(self.created), 1)
+        self.assertEqual(issue["assignees"], [{"login": "Alice"}, {"login": "bo"}])
+
     def test_workflow_is_serial_and_scoped_to_the_team_default_branch(self):
         workflow = (admin.ROOT / ".github/workflows/update-notices.yml").read_text()
         for value in ("schedule:", "github.event.repository.default_branch",
