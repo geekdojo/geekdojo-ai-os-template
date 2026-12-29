@@ -26,7 +26,7 @@ Use the lowercase GitHub issue owner, repository and number, for example `exampl
 | --- | --- |
 | `README.md` | Begin with `- **Issue** — https://github.com/example/tracker/issues/12` using the exact URL from the reader. Update the outcome, parent, child references, active sessions, targets, branches, PRs, approvals, blockers, validation still owed and next action. |
 | `plan.md` and `test-cases.md` | Current complete plan, approval reference and numbered cases. Preserve prior versions in private history. |
-| `findings.md` | Stable finding IDs, owners, fixes and rechecks. Carry open items across rounds. |
+| `findings.md` | Stable finding IDs, owners, fixes and rechecks. Keep [PR feedback assessments](checks.md#review-pr-feedback) here so the next session can reuse them. Carry open items across rounds. |
 | `reviews/owner/app/code-SHA.md` | Review verdict, reviewer, base and reviewed head, diff and remaining findings for that application. |
 | `verification/owner/app/SHA.md` | Tested revision, environment, inputs, cases, expected and observed behavior, CI links, time, results and skips. Include dependent revisions for a combined test. |
 

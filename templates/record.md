@@ -28,7 +28,8 @@ Use PASS, FAIL or NOT RUN with reason for every case. Record the test count and 
 - For each application PR, record the repository, target branch tip, full reviewed head, reviewer and separate verifier if used
 - For each reviewer and verifier, record the session, application clone, local worktree ID, path, role and exact SHA before dispatch. Record release by the worker, saved evidence and removal or reason retained after each round. Keep machine-specific paths private.
 - Clean checkout proof before and after, diff range, fresh session verdict and independent rerun
-- Application CI policy, actual run URLs, logs, revisions, review comments and status
+- Application CI policy, actual run URLs, logs, revisions and status
+- For [PR feedback](../process/checks.md#review-pr-feedback), keep the repository and PR, comment ID, edit time or content fingerprint, thread state, relevant code or test, reviewed revision, conclusion and blocker status in `findings.md`. Link to the finding here.
 - For carried review, original verdict, previous and current commit pairs, clean refresh proof, identical diff and new CI results
 - PR state, when it was verified and the story link. Add the issue-side link only after confirmed readiness. For a direct integration record the commit.
 - One high-risk claim the manager reproduced and the result
