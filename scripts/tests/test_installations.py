@@ -32,8 +32,11 @@ class Projects(unittest.TestCase):
         stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
         self.sources = stack.enter_context(patch.object(install, "sources", return_value=[]))
         self.active = stack.enter_context(patch.object(install, "active", return_value={}))
+        stack.enter_context(patch.object(session, "active"))
         self.host = "claude"
         self.market = "ai-os-101"
+        self.version = install.verify.metadata(self.brain, "plugins/geekdojo-ai-os/.claude-plugin/plugin.json")["version"]
+        session.active.return_value = {"geekdojo-ai-os@ai-os-101": self.version}
         self.folder = session.directory(self.host)
         self.binding = {"root": str(self.brain), "plugins": ["geekdojo-ai-os"],
                         "projects": {str(self.brain): session.checkout(self.brain)[1],
@@ -74,6 +77,11 @@ class Projects(unittest.TestCase):
         install.install_resolver("claude", True)
         (self.app / "json.py").write_text("raise ValueError('app import')")
         args = [sys.executable, "-I", "-B", str(self.folder / install.RESOLVER), "claude", str(self.app)]
+        executable = self.base / "claude"
+        response = json.dumps([{"id": "geekdojo-ai-os@ai-os-101", "enabled": True, "version": self.version}])
+        executable.write_text("#!/bin/sh\necho '" + response + "'\n")
+        executable.chmod(0o700)
+        os.environ["PATH"] = str(self.base) + os.pathsep + os.environ["PATH"]
         found = json.loads(subprocess.check_output(args, cwd=self.app, text=True))
         self.assertEqual((found["team"], found["product"]), ("north/brain", "store"))
         (self.brain / "products/store.md").write_text("<!-- - **Source** — https://github.com/shared/store -->\n")
@@ -86,6 +94,10 @@ class Projects(unittest.TestCase):
         nested = self.app / "src"
         nested.mkdir()
         self.assertEqual(session.resolve("claude", nested)["brain"], str(self.brain))
+        session.active.assert_called_with("claude", nested)
+        with patch.object(session, "active", return_value={"geekdojo-ai-os@ai-os-202": self.version}):
+            with self.assertRaisesRegex(ValueError, "activation"):
+                install.main(["resolve", "claude", "--project", str(nested)])
         other = self.base / "copy"
         check_projects.repo(other, "shared/store")
         with self.assertRaisesRegex(ValueError, "new checkout"):
@@ -144,3 +156,40 @@ class Projects(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "tracked"):
             install.project_settings(self.app, "codex", self.market, self.binding["plugins"], True, True)
         self.assertEqual(path.read_text(), "# team policy\n")
+
+    def test_codex_disconnect_stops_for_other_plugins_with_or_without_source(self):
+        self.register()
+        session.directory("codex").mkdir()
+        install.write_registry("codex", {self.market: self.binding})
+        cache = session.profile("codex") / "plugins/cache" / self.market / "external"
+        cache.mkdir(parents=True)
+        for present in (True, False):
+            if not present:
+                self.brain.rename(self.base / "moved")
+            with self.subTest(present=present), patch.object(install, "inventory", return_value={}):
+                with self.assertRaisesRegex(ValueError, "Other plugins"):
+                    install.main(["disconnect", "codex", "--market", self.market, "--apply"])
+                self.assertTrue(cache.is_dir())
+                self.assertEqual(session.registry("codex")[self.market], self.binding)
+        cache.rmdir()
+        (session.profile("codex") / "config.toml").write_text('[plugins."external@ai-os-101"]\nenabled = false\n')
+        with self.assertRaisesRegex(ValueError, "Other plugins"):
+            install.main(["disconnect", "codex", "--market", self.market, "--apply"])
+
+    def test_activation_failure_restores_settings_and_preserves_other_sessions(self):
+        self.register()
+        story = self.app.parent / "story"
+        path = story / ".claude/settings.local.json"
+        path.parent.mkdir()
+        original = b'{"permissions":{"allow":[]}}\n'
+        path.write_bytes(original)
+        with patch.object(install, "check_activation", side_effect=[None, ValueError("refused")]):
+            with self.assertRaisesRegex(ValueError, "refused"):
+                install.main(["connect", "claude", "--project", str(story), "--apply"])
+        self.assertEqual(path.read_bytes(), original)
+        self.assertEqual(session.resolve("claude", self.app)["product"], "store")
+        with self.assertRaisesRegex(ValueError, "pending"):
+            session.resolve("claude", story)
+        with patch.object(install, "check_activation"):
+            install.main(["connect", "claude", "--project", str(story), "--apply"])
+        self.assertEqual(session.resolve("claude", story)["market"], self.market)

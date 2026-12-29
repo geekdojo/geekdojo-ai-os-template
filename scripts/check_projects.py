@@ -100,12 +100,53 @@ def check(host, base):
         cli(north, "connect", "--apply")
         assert install.active(host, north)["dispatch-team@ai-os-101"] == "0.2.0"
         assert install.active(host, south)["dispatch-team@ai-os-202"] == "0.1.0"
+        # A rollback must select the lower version in this team only.
+        for assistant in install.HOSTS:
+            path = plugin / f".{assistant}-plugin/plugin.json"
+            path.write_text(path.read_text().replace("0.2.0", "0.1.0"))
+        skill = plugin / "skills/handoff/SKILL.md"
+        skill.write_text(skill.read_text().removesuffix("Updated.\n"))
+        cli(north, "connect", "--apply")
+        assert install.active(host, north)["dispatch-team@ai-os-101"] == "0.1.0"
         assert not install.active(host, unrelated)
+        if host == "codex":
+            # An effective override in a nested directory cannot select another team.
+            nested = north.parent / "store/nested"
+            nested.mkdir()
+            install.settings.configure(nested, host, "ai-os-202", [company.PLUGIN, "dispatch-team"],
+                                       enable=True, apply=True)
+            assert "dispatch-team@ai-os-202" in install.active(host, nested)
+            try:
+                cli(north, "resolve", "--project", nested)
+            except ValueError as error:
+                assert "activation" in str(error)
+            else:
+                raise AssertionError("Accepted a nested override from another team")
+            shutil.rmtree(nested)
         # A completed story removes its worktree. Reconnect must retire that local entry.
         subprocess.run(["git", "worktree", "remove", str(north.parent / "story")], cwd=north.parent / "store", check=True)
         cli(north, "connect", "--apply")
         assert str(north.parent / "story") not in install.registry(host)["ai-os-101"]["projects"]
+        if host == "codex":
+            # Stay outside the trusted projects list. Ensure setup does not grant trust.
+            untrusted = base / "untrusted"
+            repo(untrusted, "shared/store")
+            try:
+                cli(north, "connect", "--project", untrusted, "--apply")
+            except ValueError as error:
+                assert "activation" in str(error)
+            else:
+                raise AssertionError("Unexpected activation in an untrusted repo")
+            assert not (untrusted / ".codex/config.toml").exists()
+            assert install.registry(host)["ai-os-101"]["projects"][str(untrusted)]["pending"]
+            cli(north, "resolve", "--project", north)
         cli(north, "disconnect", "--market", "ai-os-101", "--apply")
+        if host == "codex":
+            with (home / ".codex/config.toml").open("a") as config:
+                config.write(f'[projects."{untrusted}"]\ntrust_level = "trusted"\n')
+            cli(north, "connect", "--company", "--apply")
+            assert not install.active(host, untrusted)
+            cli(north, "disconnect", "--market", "ai-os-101", "--apply")
         assert not install.active(host, north.parent / "store")
         cli(south, "resolve", "--project", south.parent / "story")
         south.rename(base / "moved")

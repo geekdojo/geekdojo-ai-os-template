@@ -1,5 +1,6 @@
 """Scope installed team plugins to one trusted project without changing other plugins."""
 
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -168,19 +169,45 @@ def _configure(path, ids, target, apply):
     if result == text:
         return False
     if apply:
-        path.parent.mkdir(mode=0o700, exist_ok=True)
-        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as out:
-            temporary = Path(out.name)
-        try:
-            temporary.write_bytes(result.encode("utf-8"))
-            if _read(path) != original:
-                raise ValueError(f"Settings changed in {path}. Preview again.")
-            if original is not None:
-                temporary.chmod(path.stat().st_mode & 0o777)
-            temporary.replace(path)
-        finally:
-            temporary.unlink(missing_ok=True)
+        _replace(path, original, result.encode("utf-8"))
     return True
+
+
+def _replace(path, original, data):
+    path.parent.mkdir(mode=0o700, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as out:
+        temporary = Path(out.name)
+    try:
+        temporary.write_bytes(data)
+        if _read(path) != original:
+            raise ValueError(f"Settings changed in {path}. Preview again.")
+        if original is not None:
+            temporary.chmod(path.stat().st_mode & 0o777)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+@contextmanager
+def verified_activation(root, host, market, names):
+    """Restore the exact previous project settings on failure, unless someone else edited them."""
+    path = root / (".claude/settings.local.json" if host == "claude" else ".codex/config.toml")
+    before = _read(path)
+    update = _claude if host == "claude" else _codex
+    expected = update((before or b"").decode("utf-8"), _identifiers(market, names), True).encode("utf-8")
+    if expected == before:
+        yield
+        return
+    _replace(path, before, expected)
+    try:
+        yield
+    except BaseException:
+        if _read(path) == expected:
+            if before is None:
+                path.unlink()
+            else:
+                _replace(path, expected, before)
+        raise
 
 
 def configure(root, host, market, names, *, enable, apply=False):

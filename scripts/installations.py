@@ -14,7 +14,7 @@ sys.dont_write_bytecode = True
 import check_hosts
 import company_plugin as company
 import project_settings as settings
-from session import checkout, directory, git, profile, registry, resolve
+from session import active, check_activation, checkout, directory, git, inventory, profile, registry, resolve
 import verify
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,32 +76,14 @@ def source_matches(host, cwd, market, brain):
     return bool(paths)
 
 
-def inventory(host, cwd):
-    data = json.loads(run(cwd, host, "plugin", "list", "--json"))
-    rows = data if host == "claude" else data["installed"]
-    key = "id" if host == "claude" else "pluginId"
-    return {item[key]: item for item in rows}
-
-
-def active(host, cwd):
-    return {name: row["version"] for name, row in inventory(host, cwd).items()
-            if row.get("enabled") and (name.startswith(company.PLUGIN + "@")
-                                      or "@ai-os-" in name or name.endswith("@" + company.STARTER))}
-
-
 def verify_activation(host, team, market):
-    root = Path(team["root"])
-    expected = {f"{name}@{market}": verify.metadata(root, f"plugins/{name}/.{host}-plugin/plugin.json")["version"]
-                for name in team["plugins"]}
     for where in team["projects"]:
-        if active(host, Path(where)) != expected:
-            raise ValueError(f"Check project trust, plugin versions and activation in {where}. "
-                             "Resolve conflicts before opening a new session, then repeat connect.")
+        check_activation(host, Path(where), team, market)
     if active(host, directory(host)):
         raise ValueError("Check for user-wide AI OS plugins. Migrate them before continuing.")
 
 
-def project_settings(folder, host, market, names, enable, apply):
+def project_settings(folder, host, market, names, enable, apply, *, exclude_only=False):
     relative = ".claude/settings.local.json" if host == "claude" else ".codex/config.toml"
     if git(folder, "ls-files", "--", relative):
         raise ValueError(f"{folder / relative} is tracked. Use a brain session or ask the repository owner.")
@@ -118,7 +100,7 @@ def project_settings(folder, host, market, names, enable, apply):
                 with exclude.open("a", encoding="utf-8") as out:
                     out.write("\n" + rule + "\n")
             git(folder, "check-ignore", "--", relative)
-    if apply and change:
+    if apply and change and not exclude_only:
         settings.configure(folder, host, market, names, enable=enable, apply=True)
 
 
@@ -182,11 +164,24 @@ def stage_codex(brain, market, names, company_info):
             target = base / name / version
             if target.resolve() != target:
                 raise ValueError("Check the installed plugin location.")
-            if target.exists():
-                check_hosts.check_copy(brain / "plugins" / name, target, "codex", skills)
+            # Codex picks the newest cached version, including after a rollback.
+            # Swap only this plugin's generated version directories. Leave other
+            # installations and any unexpected files alone.
+            previous = home / ("previous-" + name)
+            if target.parent.exists():
+                for item in target.parent.iterdir():
+                    if (item.is_symlink() or not item.is_dir()
+                            or not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", item.name)):
+                        raise ValueError(f"Unexpected cache entry in {target.parent}. Review before refreshing.")
+                target.parent.rename(previous)
             else:
-                target.parent.mkdir(parents=True, exist_ok=True)
-                cache.rename(target)
+                base.mkdir(parents=True, exist_ok=True)
+            try:
+                cache.parent.rename(target.parent)
+            except OSError:
+                if previous.exists() and not target.parent.exists():
+                    previous.rename(target.parent)
+                raise
 
 
 def check_projects(team):
@@ -202,7 +197,7 @@ def check_projects(team):
 def connect(args, teams):
     host = args.host
     brain, origin = checkout(ROOT)
-    if brain != ROOT or args.initialize and args.project:
+    if brain != ROOT or (args.initialize or args.company) and args.project:
         raise ValueError("Start in the primary brain and connect it before binding an application.")
     repo_id = github(origin["repo"])
     market = company.identify(brain, repo_id)
@@ -233,9 +228,11 @@ def connect(args, teams):
             raise ValueError("This worktree belongs to another team's clone. Use that team or a separate clone.")
         product = product_for(brain, app["repo"], args.product)
         entry = dict(app, product=product)
-        if str(folder) in projects and projects[str(folder)] != entry:
+        if str(folder) in projects and projects[str(folder)] not in (entry, dict(entry, pending=True)):
             raise ValueError("This project is already bound. Review it or use a separate clone.")
         projects[str(folder)] = entry
+    if any(item.get("pending") for item in projects.values()):
+        raise ValueError("Finish the pending project connection or disconnect before making other changes.")
     team = {"root": str(brain), "projects": projects, "plugins": names, "pending": True}
     check_projects(team)
     if any(set(projects).intersection(other["projects"]) for key, other in teams.items() if key != market):
@@ -244,11 +241,14 @@ def connect(args, teams):
     if found and not old:
         raise ValueError("An unmanaged registration already exists. Review its source and scope first.")
     install_resolver(host, False)
-    project_only = args.project and not args.company
+    project_only = args.project is not None
     targets = [str(folder)] if project_only else list(projects)
     if host == "codex" and not project_only:
         settings.codex_defaults(market, names)
-    print(f"{origin['repo']} · {market} · {host} · {', '.join(names)}")
+    print(f"{origin['repo']} · {market} · {host}")
+    for name in names:
+        version = verify.metadata(brain, f"plugins/{name}/.{host}-plugin/plugin.json")["version"]
+        print(f"Use {name} {version}")
     if args.initialize:
         print("Assign the verified ID in both tracked marketplace catalogs.")
     for where in targets:
@@ -271,11 +271,17 @@ def connect(args, teams):
         if not found:
             raise ValueError("Reconnect the brain first.")
         verify_activation(host, dict(team, projects={str(brain): origin}), market)
-        project_settings(folder, host, market, names, True, True)
-        verify_activation(host, dict(team, projects={str(folder): entry}), market)
+        project_settings(folder, host, market, names, True, True, exclude_only=True)
+        # Journal this path before activation. An interrupted attempt stays
+        # recoverable by disconnect, while other bound projects can keep working.
         team.pop("pending")
+        projects[str(folder)] = dict(entry, pending=True)
         teams[market] = team
         write_registry(host, teams)
+        with settings.verified_activation(folder, host, market, names):
+            verify_activation(host, dict(team, projects={str(folder): entry}), market)
+            projects[str(folder)] = entry
+            write_registry(host, teams)
         print("Verified. Open a fresh session in this project.")
         return
     if args.initialize:
@@ -307,6 +313,23 @@ def connect(args, teams):
     print("Verified. Open a fresh session in a connected project.")
 
 
+def market_plugins(host, cwd, market, brain):
+    """Both hosts can remove every plugin with the marketplace. Count disabled installs too."""
+    suffix = "@" + market
+    keys = set()
+    if host == "codex":
+        config = settings._read(cwd / "config.toml") or b""
+        keys.update(settings._parse(config.decode("utf-8")).get("plugins", {}))
+        cache = cwd / "plugins/cache" / market
+        if cache.resolve() != cache:
+            raise ValueError("Review this marketplace cache before removal.")
+        if cache.exists():
+            keys.update(item.name + suffix for item in cache.iterdir())
+    if host != "codex" or brain.exists():
+        keys.update(inventory(host, cwd))
+    return {key for key in keys if key.endswith(suffix)}
+
+
 def disconnect(args, teams):
     host, market = args.host, args.market
     if market not in teams:
@@ -316,9 +339,10 @@ def disconnect(args, teams):
     names = team["plugins"]
     cwd = profile(host)
     found = source_matches(host, cwd, market, brain)
-    if found and host == "claude":
+    if found:
         expected = {name + "@" + market for name in names}
-        if any(k.endswith("@" + market) and k not in expected for k in inventory(host, cwd)):
+        installed = market_plugins(host, cwd, market, brain)
+        if installed - expected:
             raise ValueError("Other plugins use this marketplace. Review those installations first.")
     print(f"Disconnect only {market} in {host} at {brain}. Plugins: {', '.join(names)}.")
     print("The host can delete cached plugin data. Repositories and records stay in place.")
@@ -350,8 +374,10 @@ def disconnect(args, teams):
             for name in reversed(names):
                 key = name + "@" + market
                 # Listing installed plugins can fail when a local marketplace folder has disappeared.
-                if not brain.exists() or key in inventory(host, cwd):
+                if key in installed:
                     run(cwd, host, "plugin", "remove", key)
+        if market_plugins(host, cwd, market, brain) - expected:
+            raise ValueError("Marketplace contents changed. Review before removing it.")
         extra = ["--scope", "user"] if host == "claude" else []
         run(cwd, host, "plugin", "marketplace", "remove", market, *extra)
     if source_matches(host, cwd, market, brain) or any(
@@ -381,10 +407,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "resolve":
         result = resolve(args.host, args.project or Path.cwd())
-        team = registry(args.host)[result["market"]]
         if not source_matches(args.host, ROOT, result["market"], Path(result["brain"])):
             raise ValueError("Missing marketplace. Reconnect before continuing.")
-        verify_activation(args.host, dict(team, projects={result["project"]: {}}), result["market"])
         print(json.dumps(result, indent=2))
     elif args.command == "list":
         print(json.dumps(registry(args.host), indent=2))

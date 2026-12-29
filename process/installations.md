@@ -13,7 +13,7 @@ python3 scripts/installations.py connect claude
 
 The connection preview verifies the private or internal repository on GitHub. The owner alone uses `--initialize` on the first connection. The helper names both tracked marketplaces after the stable numeric ID of the brain repository, for example `ai-os-123`. Commit both catalog changes together. The shared skill name stays `dev-issue`. An installation can have its own release and a [company plugin](company-plugins.md). Add `--company` only after the user has approved that plugin for this team's connected projects in the selected assistant.
 
-Check every listed path. Repeat the exact preview with `--apply` once approved. Each assistant has its own local registry and routing helpers inside its configuration directory under `geekdojo-ai-os/`. Local settings enable only the team's plugins in the selected projects. Claude Code uses local scope. Codex stages the plugin in a disposable profile, checks the installed files and keeps user activation off. The helper never grants project trust or switches accounts.
+Connect the brain and any optional company skills before adding individual application folders. Review the versions and every listed path. Repeat the exact preview with `--apply` once approved. Each assistant has its own local registry and routing helpers inside its configuration directory under `geekdojo-ai-os/`. Local settings enable only the team's plugins in the selected projects. Claude Code uses local scope. Codex stages the plugin in a disposable profile, checks the installed files and keeps user activation off. The helper never grants project trust or switches accounts.
 
 To connect an application, first confirm the [product brief](../products/_template.md) lists its GitHub URL in a **Source** field. Use the root of the approved clone. Preview, review and apply separately for each application or linked worktree that needs its own session.
 
@@ -47,7 +47,7 @@ Review the folders, personal settings, plugin data and any work that needs savin
 
 Moving or deleting a clone leaves registrations behind. From another trusted checkout of this tooling, run `list` and [disconnect](#disconnect) the exact stale marketplace, even when Codex cannot list its plugins. A restored folder can contain old settings. Inspect those before reuse. To rejoin, verify the existing repository and use `welcome` at the new location.
 
-If a command stopped midway, review the local entry marked pending and repeat the same command after resolving the cause. Check for an active setup process before clearing a leftover empty `changing` lock directory. If another installer or an unrelated plugin uses the same marketplace, stop and review the conflict with the owner. Never reset a profile or delete a shared cache to resolve one team.
+If a command stopped midway, review the local entry marked pending and repeat the same command after resolving the cause. A failed project check restores unchanged prior settings and keeps the new path pending. You can retry that exact path or disconnect. Other connected projects remain available. If a nested folder changes the active plugins, stop and review the local override before continuing. Check for an active setup process before clearing a leftover empty `changing` lock directory. If another installer or an unrelated plugin uses the same marketplace, stop and review the conflict with the owner. Never reset a profile or delete a shared cache to resolve one team.
 
 ## Legacy
 

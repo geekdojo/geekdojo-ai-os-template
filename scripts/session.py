@@ -71,6 +71,34 @@ def checkout(folder):
     return root, {"repo": match[1].lower(), "common": str(common)}
 
 
+def inventory(host, cwd):
+    output = subprocess.run([host, "plugin", "list", "--json"], cwd=cwd, capture_output=True,
+                            text=True, stdin=subprocess.DEVNULL, timeout=10, check=True)
+    data = json.loads(output.stdout)
+    rows = data if host == "claude" else data["installed"]
+    key = "id" if host == "claude" else "pluginId"
+    return {item[key]: item for item in rows}
+
+
+def active(host, cwd):
+    return {name: row["version"] for name, row in inventory(host, cwd).items()
+            if row.get("enabled") and (name.startswith("geekdojo-ai-os@")
+                                      or "@ai-os-" in name or name.endswith("@geekdojo-ai-os-marketplace"))}
+
+
+def check_activation(host, cwd, team, market):
+    expected = {}
+    for name in team["plugins"]:
+        manifest = Path(team["root"]) / "plugins" / name / f".{host}-plugin/plugin.json"
+        if manifest.resolve() != manifest:
+            raise ValueError("Check the installed plugin manifest path.")
+        expected[f"{name}@{market}"] = json.loads(manifest.read_text(encoding="utf-8"),
+                                                  object_pairs_hook=distinct)["version"]
+    if active(host, cwd) != expected:
+        raise ValueError(f"Check project trust, plugin versions and activation in {cwd}. "
+                         "Resolve conflicts before opening a new session, then repeat connect.")
+
+
 def resolve(host, folder):
     root, identity = checkout(folder)
     teams = registry(host)
@@ -91,7 +119,7 @@ def resolve(host, folder):
     if len(matches) != 1:
         raise ValueError("Ambiguous project. Choose the intended brain before continuing.")
     market, team, project = matches[0]
-    if team.get("pending"):
+    if team.get("pending") or project.get("pending"):
         raise ValueError("Finish the pending connect or disconnect before starting work.")
     brain = Path(team["root"])
     actual, source = checkout(brain) if brain != root else (root, identity)
@@ -124,6 +152,9 @@ def resolve(host, folder):
                 or page not in api["links"](tree.read_text(encoding="utf-8"))
                 or identity["repo"] not in api["repositories"](brief.read_text(encoding="utf-8"))[1]):
             raise ValueError("This team no longer registers this application for the selected product.")
+    # A project can contain a narrower settings file. Check where the user
+    # actually opened the session before allowing the board or a skill to run.
+    check_activation(host, Path(folder).resolve(), team, market)
     return {"market": market, "team": source["repo"], "brain": str(brain), "project": str(root),
             "revision": git(brain, "rev-parse", "--verify", "HEAD"), "repository": identity["repo"],
             "product": project.get("product"), "plugins": team["plugins"]}
