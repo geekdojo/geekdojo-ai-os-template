@@ -262,6 +262,10 @@ class StateTests(unittest.TestCase):
         tracker = "- **Issue tracker** — example/ai-os\n"
         cases = (
             ("<!--\n" + tracker + "-->\n", "#23", []),
+            ("- **Issue tracker** — example/`tracker`\n", "#23", []),
+            ("- **Issue tracker** — example/old<!-- example -->tracker\n", "#23", []),
+            (tracker + "- **Source** — https://github.com/example/`app`\n", "code#23", []),
+            (tracker + "- **Issue repository** — example/old<!-- note -->repo\n", "oldrepo#23", []),
             (tracker + "```md\n- **Source** — https://github.com/example/app\n```\n", "app#23", []),
             (tracker + "~~~\n- **Issue repository** — old/inbox\n~~~\n", "old/inbox#23", []),
             (tracker + "\n    - **Issue repository** — old/retired\n", "retired#23", []),

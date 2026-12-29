@@ -171,9 +171,18 @@ def brain_started(root):
 
 def field_values(brief, label):
     """Only visible fields can register destinations. Ignore comments and example code."""
-    values = re.findall(rf"^ {{0,3}}- \*\*{re.escape(label)}\*\*[ \t]*—[ \t]*(.*)$",
-                        brain_links.visible_text(brief), re.M | re.I)
-    return [value.strip() for value in values]
+    marker = re.compile(rf"^ {{0,3}}- \*\*{re.escape(label)}\*\*[ \t]*—[ \t]*(.*)$", re.I)
+    original = brief.splitlines()
+    values = []
+    # Keep literal backticks for validation. Link indexing replaces code spans
+    # with the word "code", which could itself be a real repository name.
+    for number, line in brain_links.source_lines(brief):
+        if match := marker.match(line):
+            # Allow a trailing note, but never join a name across an HTML comment.
+            if not original[number - 1].startswith(line.rstrip()):
+                raise ValueError(f"move comments outside the {label} field on line {number}")
+            values.append(match[1].strip())
+    return values
 
 
 def board_field(brief, label, pattern):
