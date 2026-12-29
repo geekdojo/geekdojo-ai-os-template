@@ -1,0 +1,45 @@
+name: Geekdojo AI OS plugin checks
+description: Validate the catalogs and run the board suite. Check clean installs for releases and teams with a company plugin.
+inputs:
+  release:
+    description: Test installation in both assistants for an approved release candidate
+    default: 'false'
+    required: false
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: '24'
+        package-manager-cache: false
+    - name: Validate the marketplace and plugin and run offline board tests
+      shell: bash
+      env:
+        RELEASE: ${{ inputs.release }}
+        CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'
+        DISABLE_AUTOUPDATER: '1'
+      run: |
+        set -euo pipefail
+        tools=$(mktemp -d "$RUNNER_TEMP/ai-os-cli.XXXXXXXX")
+        trap 'rm -rf -- "$tools"' EXIT
+        cp "$GITHUB_ACTION_PATH"/package{,-lock}.json "$tools/"
+        check_hosts="$RELEASE"
+        if [[ "$RELEASE" == false && -f .ai-os/company-plugin.json ]]; then
+          check_hosts=true
+        fi
+        case "$check_hosts" in
+          true) dependencies=--include=dev ;;
+          false) dependencies=--omit=dev ;;
+          *) exit 1 ;;
+        esac
+        (cd "$tools" && npm ci "$dependencies" --include=optional --no-audit --no-fund)
+        export PATH="$tools/node_modules/.bin:$PATH"
+        export CLAUDE_CONFIG_DIR="$tools/claude"
+        "$tools/node_modules/.bin/claude" --version
+        claude plugin validate --strict .
+        claude plugin validate --strict ./plugins/geekdojo-ai-os
+        claude plugin test ./plugins/geekdojo-ai-os
+        if [[ "$check_hosts" == true ]]; then
+          "$tools/node_modules/.bin/codex" --version
+          python3 -B scripts/check_hosts.py
+        fi

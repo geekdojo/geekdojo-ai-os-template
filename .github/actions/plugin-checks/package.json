@@ -1,0 +1,10 @@
+{
+  "name": "geekdojo-ai-os-ci",
+  "private": true,
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.316"
+  },
+  "devDependencies": {
+    "@openai/codex": "0.180.0"
+  }
+}

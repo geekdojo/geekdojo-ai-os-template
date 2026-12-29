@@ -1,0 +1,112 @@
+name: Release Geekdojo AI OS
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Approved DateVer from VERSION (YYYY.MM.DD.N)"
+        required: true
+        type: string
+      approved_sha:
+        description: "Approved full 40-character commit on main"
+        required: true
+        type: string
+      confirm_hosts:
+        description: "I confirmed os-view runs in fresh Claude Code and Codex sessions at this SHA"
+        required: true
+        default: false
+        type: boolean
+      confirm_publication:
+        description: "I am the release owner and approve public release of this version and revision"
+        required: true
+        default: false
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: geekdojo-ai-os-release
+  cancel-in-progress: false
+
+env:
+  GH_HOST: github.com
+  DATEVER: ${{ inputs.version }}
+  APPROVED_SHA: ${{ inputs.approved_sha }}
+
+jobs:
+  verify:
+    if: github.repository == 'geekdojo/geekdojo-ai-os-template' && github.ref == 'refs/heads/main' && inputs.confirm_publication
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Require both signed-in skill checks for the approved revision
+        if: ${{ !inputs.confirm_hosts }}
+        run: |
+          echo "::error::Complete the two fresh-session checks in process/releasing.md before publishing."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check the approved release and its history
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$APPROVED_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$APPROVED_SHA"
+          published=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -ce '[.[][] | select(.draft == false and .prerelease == false) | .tag_name]')
+          python3 -B scripts/datever.py check --release "$DATEVER" --published "$published"
+      - name: Verify the candidate
+        run: python3 -B scripts/verify.py
+      - name: Test the plugin and install the candidate in both assistants
+        uses: ./.github/actions/plugin-checks
+        with:
+          release: 'true'
+
+  publish:
+    needs: verify
+    if: github.repository == 'geekdojo/geekdojo-ai-os-template' && github.ref == 'refs/heads/main' && inputs.confirm_publication
+    environment: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      # The job with write access runs no code from the candidate checkout.
+      - name: Confirm main and CI, then create the approved tag and release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$APPROVED_SHA" = "$GITHUB_SHA"
+          test "${DATEVER%.*}" = "$(date -u +%Y.%m.%d)"
+          notes="$RUNNER_TEMP/release-notes.md"
+          guide="$RUNNER_TEMP/upgrade-guide-for-agents.md"
+          files="$repo/contents/releases/$DATEVER"
+          gh api -H 'Accept: application/vnd.github.raw' "$files/release-notes.md?ref=$APPROVED_SHA" > "$notes"
+          gh api -H 'Accept: application/vnd.github.raw' "$files/upgrade-guide-for-agents.md?ref=$APPROVED_SHA" > "$guide"
+          test -s "$notes"
+          test -s "$guide"
+          for workflow in ai-os.yml gitleaks.yml; do
+            gh api "$repo/actions/workflows/$workflow/runs?branch=main&event=push&head_sha=$APPROVED_SHA&per_page=1" |
+              jq -e --arg sha "$APPROVED_SHA" '.workflow_runs[0] |
+                .head_sha == $sha and .event == "push" and .head_branch == "main" and
+                .status == "completed" and .conclusion == "success"'
+          done
+          test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "$APPROVED_SHA"
+          # GitHub rejects an existing tag. Never reuse or move it on retry.
+          gh api --method POST "$repo/git/refs" -f ref="refs/tags/$DATEVER" -f sha="$APPROVED_SHA" |
+            jq -e --arg sha "$APPROVED_SHA" '.object.sha == $sha and .object.type == "commit"'
+          gh release create "$DATEVER" "$guide" --repo "$GITHUB_REPOSITORY" --target "$APPROVED_SHA" \
+            --verify-tag --latest --title "Geekdojo AI OS $DATEVER" --notes-file "$notes"
+          test "$(gh api "$repo/git/ref/tags/$DATEVER" --jq .object.sha)" = "$APPROVED_SHA"
+          gh release view "$DATEVER" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,url |
+            jq -e --arg tag "$DATEVER" 'select(.tagName == $tag and .isDraft == false and .isPrerelease == false) | .url'

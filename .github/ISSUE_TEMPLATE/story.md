@@ -1,5 +1,6 @@
 ---
 name: Story
+title: "[Story] "
 about: Describe one user outcome and how to prove it in the target application
 ---
 
@@ -11,7 +12,9 @@ As a [user], I need [action] so that [benefit]. Give a small example with invent
 
 - Product and target application repository (OWNER/REPO), base branch and user entry point
 - Parent Feature URL if one exists, or standalone
-- Included work, exclusions, prerequisites and shared resources
+- Included work and exclusions
+- Which issue must finish first and what evidence will allow this story to start?
+- Files, contracts and test resources other contributors may need
 - What must keep working and how to undo the change
 
 ## Acceptance cases

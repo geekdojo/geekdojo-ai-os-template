@@ -1,5 +1,6 @@
 ---
 name: Feature
+title: "[Feature] "
 about: Plan one usable capability and the stories needed to deliver it
 ---
 
@@ -15,7 +16,7 @@ Which user can do something new? Describe a complete demonstration of this capab
 
 ## Stories and dependencies
 
-Name the smallest stories needed. Link existing issues by full URL. Mark proposed work as a draft. Which stories can run at the same time? What integration evidence releases the next story?
+Name the smallest stories needed and any related bugs. Link existing issues by full URL. Mark proposed work as a draft. Which stories can run at the same time? List each waiting story and its direct blockers separately from files, contracts or test devices they share. What integration evidence releases the next story?
 
 ## Acceptance cases
 
