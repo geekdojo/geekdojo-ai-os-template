@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 import company_plugin
-import datever
+import calver
 from verify import PLUGIN, ROOT, SKILLS, check_bundle
 
 
@@ -86,7 +86,7 @@ def smoke(host, home, version, company=None):
 
 def main():
     check_bundle(ROOT)
-    version = datever.plugin_version(datever.current(ROOT))
+    version = calver.plugin_version(calver.current(ROOT))
     company = company_plugin.validate(ROOT)
     for host in ("claude", "codex"):
         with tempfile.TemporaryDirectory(prefix="ai-os-host-") as folder:

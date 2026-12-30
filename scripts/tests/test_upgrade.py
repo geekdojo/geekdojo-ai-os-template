@@ -32,7 +32,7 @@ def commit(repo, message):
     return git(repo, "rev-parse", "HEAD")
 
 
-VERSION = "2026.12.26.1"
+VERSION = "2026.12.0"
 PAGE = "engineering/principles.md"
 EXAMPLES = "templates/setup-examples.md"
 EXCEPTION_FORM = "templates/exception.md"
@@ -248,7 +248,7 @@ class UpgradeTests(unittest.TestCase):
         git(self.team, "merge", "--ff-only", first)
         git(self.origin, "fetch", str(self.team), "refs/heads/main:refs/heads/main")
         self.head = first
-        second = "2026.12.26.2"
+        second = "2026.12.1"
         again = upgrade.prepare(self.team, second, self.release(second))
         self.assertEqual(git(again, "rev-parse", "HEAD"), first)
         self.assertEqual((again / "process.md").read_text().strip(), second)
@@ -303,7 +303,7 @@ class UpgradeTests(unittest.TestCase):
         git(self.team, "merge", "--ff-only", self.head)
         git(self.origin, "fetch", str(self.team), "refs/heads/main:refs/heads/main")
         write(self.source, "programs.md", "Another default")
-        version = "2026.12.26.2"
+        version = "2026.12.1"
         next_stage = upgrade.prepare(self.team, version, self.release(version))
         self.assertEqual((next_stage / "programs.md").read_bytes(), (self.team / "programs.md").read_bytes())
         self.assertEqual((next_stage / PAGE).read_text().strip(), "Team standard")
@@ -471,7 +471,18 @@ class UpgradeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "current default branch"):
             upgrade.prepare(self.team, VERSION, sha)
 
-    def test_same_datever_copy_before_release_receives_final_fixes(self):
+    def test_upgrade_unreleased_template_snapshot_preserves_team_changes(self):
+        write(self.source, "VERSION", "2026.12.26.1")
+        self.base = commit(self.source, "Unreleased template snapshot")
+        self.configure()
+        sha = self.release()
+        stage = upgrade.prepare(self.team, VERSION, sha)
+        self.assertEqual(git(stage, "rev-parse", "MERGE_HEAD"), sha)
+        self.assertEqual((stage / "VERSION").read_text().strip(), VERSION)
+        self.assertEqual((stage / "products/local.md").read_text().strip(), "Team-owned product")
+        self.unchanged()
+
+    def test_same_calver_copy_before_release_receives_final_fixes(self):
         write(self.source, "VERSION", VERSION)
         self.base = commit(self.source, "Candidate on default branch")
         self.configure()
@@ -485,5 +496,5 @@ class UpgradeTests(unittest.TestCase):
         self.release()
         self.configure()
         with self.assertRaisesRegex(ValueError, "newer release"):
-            upgrade.prepare(self.team, "2026.12.25.1", "f" * 40)
+            upgrade.prepare(self.team, "2026.11.11", "f" * 40)
         self.unchanged()

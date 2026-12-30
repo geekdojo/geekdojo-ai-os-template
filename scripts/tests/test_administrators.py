@@ -22,7 +22,7 @@ class Administrators(unittest.TestCase):
         self.root = Path(stack.enter_context(TemporaryDirectory())).resolve()
         self.config = self.root / admin.CONFIG
         self.config.parent.mkdir()
-        (self.root / "VERSION").write_text("2026.12.26.1\n")
+        (self.root / "VERSION").write_text("2026.12.0\n")
         stack.enter_context(redirect_stdout(StringIO()))
         stack.enter_context(patch.dict(os.environ, dict(
             GITHUB_ACTIONS="true", GITHUB_EVENT_NAME="schedule", GITHUB_REPOSITORY="Team/Brain",
@@ -34,7 +34,7 @@ class Administrators(unittest.TestCase):
         stack.enter_context(patch.object(admin.session, "checkout", return_value=(self.root, self.origin)))
         stack.enter_context(patch.object(admin.company_plugin, "marketplace", return_value="ai-os-18"))
         self.latest = stack.enter_context(patch.object(
-            admin.updates, "latest", return_value=admin.updates.Release("2026.12.28.1", "b"*40, "c"*40)))
+            admin.updates, "latest", return_value=admin.updates.Release("2026.12.1", "b"*40, "c"*40)))
         self.api = stack.enter_context(patch.object(admin, "api", side_effect=self.fake_api))
         stack.enter_context(patch.object(subprocess, "run", side_effect=AssertionError("not offline")))
         self.issues = [[]]
@@ -134,20 +134,20 @@ class Administrators(unittest.TestCase):
 
     def test_no_notice_without_a_new_stable_release_or_a_source_discrepancy(self):
         admin.configure(self.root, [], [], True)
-        for release in (None, admin.updates.Release("2026.12.26.1", "a"*40, "b"*40),
-                        admin.updates.Release("2026.12.25.1", "a"*40, "b"*40)):
+        for release in (None, admin.updates.Release("2026.12.0", "a"*40, "b"*40),
+                        admin.updates.Release("2026.11.11", "a"*40, "b"*40)):
             self.latest.return_value = release
             with patch.object(admin.updates, "has_source", return_value=True):
                 admin.notify(self.root)
         self.assertFalse(self.created)
-        self.latest.return_value = admin.updates.Release("2026.12.26.1", "a"*40, "b"*40)
+        self.latest.return_value = admin.updates.Release("2026.12.0", "a"*40, "b"*40)
         with patch.object(admin.updates, "has_source", return_value=False):
             admin.notify(self.root)
         self.assertIn("starting revision", self.created[0]["body"])
 
     def test_one_maintenance_issue_per_release_even_after_rename_or_closure(self):
         admin.configure(self.root, ["Bo"], [], True)
-        self.issues[0].append({"pull_request": {}, "title": "Review Geekdojo AI OS 2026.12.28.1"})
+        self.issues[0].append({"pull_request": {}, "title": "Review Geekdojo AI OS 2026.12.1"})
         admin.notify(self.root)
         admin.notify(self.root)
         self.issues[-1][0].update(title="Decided to skip", state="closed")
@@ -156,12 +156,22 @@ class Administrators(unittest.TestCase):
         issue = self.created[0]
         self.assertEqual(set(issue), {"title", "body", "assignees"})
         self.assertEqual(issue["assignees"], ["Alice", "Bo"])
-        self.assertIn("/releases/tag/2026.12.28.1", issue["body"])
+        self.assertIn("/releases/tag/2026.12.1", issue["body"])
         self.assertIn(self.latest.return_value.guide, issue["body"])
         self.assertIn("os-update", issue["body"])
-        self.latest.return_value = admin.updates.Release("2026.12.28.2", "e"*40, "d"*40)
+        self.latest.return_value = admin.updates.Release("2026.12.2", "e"*40, "d"*40)
         admin.notify(self.root)
         self.assertEqual(len(self.created), 2)
+
+    def test_new_month_allows_micro_zero_and_keeps_just_one_notice(self):
+        admin.configure(self.root, [], [], True)
+        (self.root / "VERSION").write_text("2026.12.11\n")
+        self.latest.return_value = admin.updates.Release("2027.01.0", "a"*40, "b"*40)
+        admin.notify(self.root)
+        admin.notify(self.root)
+        self.assertEqual(len(self.created), 1)
+        self.assertEqual(self.created[0]["title"], "Review Geekdojo AI OS 2027.01.0")
+        self.assertIn("/releases/tag/2027.01.0", self.created[0]["body"])
 
     def test_lost_assignment_fails_visibly_without_repeating_the_write(self):
         admin.configure(self.root, [], [], True)

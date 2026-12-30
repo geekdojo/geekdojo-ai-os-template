@@ -12,7 +12,7 @@ import tempfile
 sys.dont_write_bytecode = True
 import boards
 import company_plugin
-import datever
+import calver
 import session
 import updates
 from schedule import unique_object
@@ -124,8 +124,8 @@ def notify(root):
     if not release:
         print("No stable release published.")
         return
-    local = datever.current(root)
-    if (datever.parse(local) > datever.parse(release.version)
+    local = calver.current(root, installed=True)
+    if (calver.installed_key(local) > calver.parse(release.version)
             or local == release.version and updates.has_source(root, release)):
         print("No upgrade needed.")
         return

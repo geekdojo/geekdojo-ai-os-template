@@ -17,7 +17,7 @@ from brain_links import field_values, links, repositories
 from brain_paths import BRIEF_TEMPLATES, brain_pages, is_brain_page
 import company_plugin
 from company_plugin import CATALOGS, PLUGIN, SKILLS
-import datever
+import calver
 from boards import TRACKER, validate as check_boards
 from preferences import load as load_preferences
 from recipes.decisions import check as check_decisions
@@ -45,14 +45,14 @@ REQUIRED = (
 )) + tuple("scripts/" + name for name in (
     "administrators.py", "installations.py", "session.py", "project_settings.py", "check_projects.py",
     "company_plugin.py", "company_setup.py",
-    "datever.py", "plugin_ci.py", "check_hosts.py", "updates.py", "upgrade.py", "branding.py", "design_system.py", "preferences.py",
+    "calver.py", "plugin_ci.py", "check_hosts.py", "updates.py", "upgrade.py", "branding.py", "design_system.py", "preferences.py",
     "view.py", "design_view.py", "design-view/index.html", "design-view/style.css", "design-view/app.js",
     "autonomy.py", "review_diff.py", "review_worktree.py", "verify.py", "brain_links.py", "brain_paths.py",
     "checks.py", "schedule.py", "boards.py", "states.py", "closeout.py", "records.py", "dependencies.py",
     "frontier.py", "examples/queue.json", "examples/expense.py", "recipes/decisions.py", "recipes/regression.py",
 )) + tuple("scripts/tests/test_" + name + ".py" for name in (
     "administrators", "installations", "project_settings", "company_plugin", "company_setup",
-    "datever", "plugin_ci", "hosts", "updates", "upgrade", "branding", "design_system", "preferences", "view", "design_view",
+    "calver", "plugin_ci", "hosts", "updates", "upgrade", "branding", "design_system", "preferences", "view", "design_view",
     "autonomy", "review_diff", "review_worktree", "brain_links", "boards", "states", "closeout", "records",
     "dependencies", "frontier", "schedule", "checks", "recipes", "bundle",
 ))
@@ -122,7 +122,7 @@ def check_bundle(root):
     if len(versions) != 1:
         raise ValueError("Claude Code and Codex plugin versions differ")
 
-    datever.check(root)
+    calver.check(root)
     company_plugin.check_skills(root, PLUGIN, SKILLS)
     company_plugin.validate(root)
     return sorted(pages)

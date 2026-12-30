@@ -67,6 +67,7 @@ class PluginScopeTests(unittest.TestCase):
                      ".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json",
                      ".github/workflows/ai-os.yml", ".github/workflows/release.yml",
                      ".github/actions/plugin-checks/package-lock.json", "scripts/check_hosts.py",
+                     "scripts/calver.py", "scripts/tests/test_calver.py",
                      "scripts/installations.py", "scripts/session.py", "scripts/brain_links.py",
                      "scripts/project_settings.py", "scripts/check_projects.py", "scripts/tests/test_installations.py",
                      "scripts/tests/test_project_settings.py", "scripts/plugin_ci.py", "scripts/verify.py"):

@@ -74,9 +74,25 @@ def check(host, base):
                 install.main([command, host, *map(str, args)])
                 return out.getvalue()
 
-        for brain, team in ((north, "north"), (south, "south")):
+        # A team initialized from the untagged preview must be able to refresh
+        # to CalVer even though the old plugin's first integer was larger.
+        core = north / "plugins" / company.PLUGIN
+        manifests = [core / f".{assistant}-plugin/plugin.json" for assistant in install.HOSTS]
+        originals = {path: path.read_text() for path in manifests}
+        version = json.loads(originals[manifests[0]])["version"]
+        for path, text in originals.items():
+            path.write_text(json.dumps({**json.loads(text), "version": "20261226.1.0"}))
+        for brain in (north, south):
             cli(brain, "connect", "--initialize", "--apply")
             assert len(install.active(host, brain)) == 1
+            if brain == north:
+                key = f"{company.PLUGIN}@ai-os-101"
+                assert install.active(host, north)[key] == "20261226.1.0"
+                for path, text in originals.items():
+                    path.write_text(text)
+                cli(north, "connect", "--apply")
+                assert install.active(host, north)[key] == version
+                cli(north, "check-local")
             cli(brain, "connect", "--company", "--apply")
             for project in ("store", "story"):
                 folder = brain.parent / project
@@ -153,7 +169,7 @@ def check(host, base):
         cli(north, "disconnect", "--market", "ai-os-202", "--apply")
         assert not install.registry(host) and not install.sources(host, unrelated)
         assert not install.active(host, unrelated)
-        print(host, "passed simultaneous teams, company skills, linked worktrees and both disconnect paths.")
+        print(host, "passed the CalVer refresh, simultaneous teams, company skills, linked worktrees and both disconnect paths.")
 
 
 if __name__ == "__main__":

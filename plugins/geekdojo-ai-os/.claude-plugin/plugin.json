@@ -1,7 +1,7 @@
 {
   "name": "geekdojo-ai-os",
   "displayName": "Geekdojo AI OS",
-  "version": "20261226.1.0",
+  "version": "2026.12.0",
   "license": "Apache-2.0",
   "types": "./types/index.d.ts",
   "description": "Geekdojo AI OS sets up your shared brain and development process, then coordinates work on issues, features and epics across application repositories.",

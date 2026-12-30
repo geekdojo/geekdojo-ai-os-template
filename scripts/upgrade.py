@@ -10,7 +10,7 @@ from uuid import uuid4
 
 import administrators
 import company_plugin
-import datever
+import calver
 from brain_paths import ROOT_PAGES, SECTIONS
 
 
@@ -68,7 +68,7 @@ def current_team(root):
     if git(root, "status", "--porcelain=v1", "--untracked-files=all"):
         raise ValueError("The team checkout must be clean. Keep the current changes safe before retrying.")
     origin = git(root, "remote", "get-url", "origin").lower().rstrip("/").removesuffix(".git")
-    if origin.endswith("/" + datever.REPO) or origin.endswith(":" + datever.REPO):
+    if origin.endswith("/" + calver.REPO) or origin.endswith(":" + calver.REPO):
         raise ValueError("Use your team's copy. The public template cannot be upgraded in place.")
     head = git(root, "rev-parse", "HEAD")
     branch = git(root, "symbolic-ref", "--quiet", "HEAD", allow=(1,))
@@ -89,7 +89,7 @@ def fetch_release(root, version, sha):
             raise ValueError("The release tag differs from the approved revision. Stop and recheck the release.")
         if git(root, "show", f"{sha}:VERSION") != version:
             raise ValueError("The tagged VERSION differs from the approved release.")
-        for name in ("VERSION", f"releases/{version}/{datever.GUIDE}", f"releases/{version}/{datever.NOTES}"):
+        for name in ("VERSION", f"releases/{version}/{calver.GUIDE}", f"releases/{version}/{calver.NOTES}"):
             if not git(root, "ls-tree", sha, "--", name).startswith("100644 blob "):
                 raise ValueError(f"Missing or redirected release file {name}.")
     finally:
@@ -113,7 +113,7 @@ def starting_point(root, head, sha):
         raise ValueError("This release is already present in the team's history.")
     for revision in (head, base):
         if git(root, "ls-tree", revision, "--", "VERSION"):
-            datever.parse(git(root, "show", f"{revision}:VERSION"))
+            calver.installed_key(git(root, "show", f"{revision}:VERSION"))
     if git(root, "ls-tree", base, "--", "VERSION") != git(root, "ls-tree", head, "--", "VERSION"):
         raise ValueError("The installed VERSION differs from the identified template baseline.")
     if bases:
@@ -260,14 +260,14 @@ def check_company(root, stage):
 def prepare(root, version, sha):
     """Return a path ready for inspection. Leave any partial merge isolated for the owner."""
     root = Path(root).resolve()
-    target = datever.parse(version)
+    target = calver.parse(version)
     if not isinstance(sha, str) or not re.fullmatch("[a-f0-9]{40}", sha):
         raise ValueError("An exact approved release commit is required.")
     stage = root.with_name(f"{root.name}-upgrade-{version}")
     if os.path.lexists(stage):
         raise ValueError(f"Inspect the existing upgrade path before retrying: {stage}")
     head = current_team(root)
-    if (root / "VERSION").exists() and datever.parse(datever.current(root)) > target:
+    if (root / "VERSION").exists() and calver.installed_key(calver.current(root, installed=True)) > target:
         raise ValueError("Choose a newer release.")
     fetch_release(root, version, sha)
     start = starting_point(root, head, sha)
@@ -292,7 +292,7 @@ def prepare(root, version, sha):
         if any(conflicts):
             names = ", ".join(repr(path) for path in conflicts if path)
             raise ValueError(f"Unresolved merge conflicts in {names}. Review each with the owner before continuing.")
-        if datever.current(stage) != version:
+        if calver.current(stage) != version:
             raise ValueError("The merged VERSION changed unexpectedly.")
         check_company(root, stage)
         if current_team(root) != head:

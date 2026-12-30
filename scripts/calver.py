@@ -1,4 +1,4 @@
-"""Check a DateVer bundle or prepare a new one locally. No Git or network operations."""
+"""Check a CalVer bundle or prepare a new one locally. No Git or network operations."""
 
 import argparse
 from datetime import date, datetime, timezone
@@ -15,16 +15,23 @@ GUIDE = "upgrade-guide-for-agents.md"
 
 
 def parse(version):
-    if not isinstance(version, str) or not re.fullmatch(r"[1-9][0-9]{3}\.[0-9]{2}\.[0-9]{2}\.[1-9][0-9]*", version):
-        raise ValueError("Use YYYY.MM.DD.N with a positive, unpadded sequence.")
-    year, month, day, number = map(int, version.split("."))
-    date(year, month, day)
-    return year, month, day, number
+    """Only bare, canonical YYYY.MM.MICRO names may identify a release."""
+    if not isinstance(version, str) or not re.fullmatch(r"[1-9][0-9]{3}\.(?:0[1-9]|1[0-2])\.(?:0|[1-9][0-9]*)", version):
+        raise ValueError("Use YYYY.MM.MICRO with a two-digit month and an unpadded sequence starting at 0.")
+    return tuple(map(int, version.split(".")))
 
 
 def plugin_version(version):
-    year, month, day, number = parse(version)
-    return f"{year:04d}{month:02d}{day:02d}.{number}.0"
+    # Both assistants get three integer components, without leading zeros.
+    return ".".join(map(str, parse(version)))
+
+
+def installed_key(version):
+    # This untagged snapshot was briefly available through Use this template.
+    # Only accept it on the input side of a first upgrade, never as a tag.
+    if version == "2026.12.26.1":
+        return (0, 0, 0)
+    return parse(version)
 
 
 def guide_url(version):
@@ -38,9 +45,12 @@ def read(root, name):
     return path.read_text(encoding="utf-8")
 
 
-def current(root):
+def current(root, *, installed=False):
     text = read(Path(root).resolve(), "VERSION").removesuffix("\n")
-    parse(text)
+    if installed:
+        installed_key(text)
+    else:
+        parse(text)
     return text
 
 
@@ -73,12 +83,18 @@ def check(root=ROOT):
     return version
 
 
+def release_month(value):
+    if not re.fullmatch(r"[1-9][0-9]{3}-[0-9]{2}", value):
+        raise argparse.ArgumentTypeError("Choose the UTC release month as YYYY-MM.")
+    return date.fromisoformat(value + "-01")
+
+
 def next_version(previous, day):
-    year, month, day_of_month, seq = parse(previous)
-    last = date(year, month, day_of_month)
-    if day < last:
-        raise ValueError("Choose a release day on or after the recorded date.")
-    return f"{day:%Y.%m.%d}.{seq + 1 if day == last else 1}"
+    year, month, micro = parse(previous)
+    target = (day.year, day.month)
+    if target < (year, month):
+        raise ValueError("Choose a release month on or after the recorded month.")
+    return f"{day:%Y.%m}.{micro + 1 if target == (year, month) else 0}"
 
 
 def stage(root, day):
@@ -116,31 +132,35 @@ def stage(root, day):
 
 
 def release_check(version, approved, day, published):
-    if version != approved or parse(version)[:3] != (day.year, day.month, day.day):
-        raise ValueError("The approved version must match VERSION and today's UTC release date.")
-    if not isinstance(published, list) or any(parse(previous) >= parse(version) for previous in published):
-        raise ValueError("Release versions must advance beyond all published stable versions.")
+    if version != approved or parse(version)[:2] != (day.year, day.month):
+        raise ValueError("The approved version must match VERSION and the UTC publication month.")
+    if not isinstance(published, list):
+        raise ValueError("Provide the list of stable release tags.")
+    previous = max(published, key=parse, default=None)
+    expected = next_version(previous, day) if previous else f"{day:%Y.%m}.0"
+    if version != expected:
+        raise ValueError(f"Expected {expected} as the next stable release.")
 
 
 def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     modes = cli.add_subparsers(dest="mode", required=True)
     staging = modes.add_parser("stage", help="prepare a new local release candidate")
-    staging.add_argument("day", nargs="?", type=date.fromisoformat, help="YYYY-MM-DD, defaults to today in UTC")
+    staging.add_argument("month", nargs="?", type=release_month, help="YYYY-MM, defaults to the current UTC month")
     checking = modes.add_parser("check", help="verify metadata without changing anything")
-    checking.add_argument("--release", help="also check the approved version and UTC release date")
+    checking.add_argument("--release", help="also check the approved version and UTC release month")
     checking.add_argument("--published", type=json.loads, default=[], help="JSON array of stable tags")
     args = cli.parse_args(argv)
     today = datetime.now(timezone.utc).date()
     try:
         if args.mode == "stage":
-            version = stage(ROOT, args.day or today)
+            version = stage(ROOT, args.month or today)
             print(f"Prepared {version} locally. Complete both files in releases/{version}/ and run python3 scripts/verify.py.")
         else:
             version = check(ROOT)
             if args.release is not None:
                 release_check(version, args.release, today, args.published)
-            print(f"DateVer {version} verified. Plugin version {plugin_version(version)}.")
+            print(f"CalVer {version} verified. Plugin version {plugin_version(version)}.")
     except (ValueError, OSError) as error:
         cli.error(str(error))
 
