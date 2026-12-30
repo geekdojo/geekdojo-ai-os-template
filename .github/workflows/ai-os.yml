@@ -35,6 +35,17 @@ jobs:
         run: python3 -B scripts/plugin_ci.py
       - name: Verify AI OS and any configured brain
         run: python3 -B scripts/verify.py
+      - name: Set up .NET for the template viewer
+        if: github.repository == 'geekdojo/geekdojo-ai-os-template'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build the template brain with DocFX
+        if: github.repository == 'geekdojo/geekdojo-ai-os-template'
+        run: |
+          tools=$(mktemp -d "$RUNNER_TEMP/ai-os-docfx.XXXXXXXX")
+          dotnet tool install docfx --version 2.81.0 --tool-path "$tools"
+          PATH="$tools:$PATH" python3 -B scripts/view.py --build-only
       - name: Test the plugin
         if: github.repository == 'geekdojo/geekdojo-ai-os-template' || steps.scope.outputs.run_plugins != 'false'
         uses: ./.github/actions/plugin-checks

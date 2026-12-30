@@ -44,7 +44,7 @@ If the UTC date changes before publication, stage the new date, carry forward th
 
 ## Test both assistants
 
-Every official template push and pull request runs the Python checks, both Claude Code validations and the offline board tests. The [plugin check action](../.github/actions/plugin-checks/action.yml) uses the CLI versions in its lockfile. On release it also installs the candidate in temporary Claude Code and Codex profiles. `scripts/check_hosts.py` checks the registered checkout, enabled version and installed skill files against this revision. Claude Code also reports the skill names. These tests use no model account and leave personal plugin registrations alone.
+Every official template push and pull request runs the Python checks, builds the local brain with DocFX, validates both Claude Code components and runs the offline board tests. Run `python3 -B scripts/view.py --build-only` to check the same temporary site locally. A missing link fails the build. No server starts and no pages are published. The [plugin check action](../.github/actions/plugin-checks/action.yml) uses the CLI versions in its lockfile. On release it also installs the candidate in temporary Claude Code and Codex profiles. `scripts/check_hosts.py` checks the registered checkout, enabled version and installed skill files against this revision. Claude Code also reports the skill names. These tests use no model account and leave personal plugin registrations alone.
 
 Before publishing, confirm that people can use the plugin. Use clean, signed-in test profiles for both assistants, separate from a working team.
 

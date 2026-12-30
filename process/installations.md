@@ -15,6 +15,8 @@ The connection preview verifies the private or internal repository on GitHub. Th
 
 Connect the brain and any optional company skills before adding individual application folders. Review the versions and every listed path. Repeat the exact preview with `--apply` once approved. Each assistant has its own local registry and routing helpers inside its configuration directory under `geekdojo-ai-os/`. Local settings enable only the team's plugins in the selected projects. Claude Code uses local scope. Codex stages the plugin in a disposable profile, checks the installed files and keeps user activation off. The helper never grants project trust or switches accounts.
 
+After a team update, check [local plugin versions](updating.md#refresh-your-assistant) in this team's trusted root. Reconnect only this team and preserve each person's company plugin choice. Verify the updated version in a fresh session.
+
 To connect an application, first confirm the [product brief](../products/_template.md) lists its GitHub URL in a **Source** field. Use the root of the approved clone. Preview, review and apply separately for each application or linked worktree that needs its own session.
 
 ```sh

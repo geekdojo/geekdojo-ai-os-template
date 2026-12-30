@@ -17,4 +17,6 @@ Start with the reader’s situation, what they already know and what they should
 - For a collection, map each audience’s starting question to a destination and next action. Separate discovery, the product promise, its history, guided learning and lookup where they serve different needs. Reuse existing destinations and identify missing coverage before proposing new pages.
 - For a course, order units by prerequisite. Outline one goal, activity and observable check per lesson. Show where experienced readers can enter. Test the first learning step on paper before scaling the sequence.
 
+For documentation, group pages by reader objective. Map the shortest route from setup to first use. Mark where each prerequisite, key relationship and verification step is taught. Follow the collection checks in the Content guide.
+
 Return a brief or outline sized to the request. Include the proposed order, evidence gaps, unresolved decisions and a way to judge success. Leave drafting, independent review and publication for explicit requests.

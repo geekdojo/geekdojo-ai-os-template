@@ -128,6 +128,17 @@ class UpgradeTests(unittest.TestCase):
             upgrade.check_company(self.team, stage)
         self.unchanged()
 
+    def test_upgrade_preserves_the_teams_notification_recipients(self):
+        config = ".ai-os/administrators.json"
+        original = '{"administrators":["Alice"]}'
+        self.configure(extra={config: original})
+        stage = upgrade.prepare(self.team, VERSION, self.release())
+        self.assertEqual((stage / config).read_bytes(), (self.team / config).read_bytes())
+        write(stage, config, '{"administrators":["Blake"]}')
+        with self.assertRaisesRegex(ValueError, "administrator list"):
+            upgrade.check_company(self.team, stage)
+        self.unchanged()
+
     def test_release_cannot_opt_in_an_unconfigured_team(self):
         self.configure()
         add_company(self.source)

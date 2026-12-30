@@ -16,7 +16,7 @@ Choose how much to delegate and how many stories your team can work on at once. 
 - **Keep secret scanning in your repository.** The `gitleaks / scan` check uses the workflow shipped with your copy of AI OS. It downloads a specific Gitleaks release and verifies its checksum. Future scanner changes arrive through `os-update` for your review.
 - **Check plugin changes.** GitHub runs Python verification on branch pushes and pull requests. When your plugin, catalogs or verification tools change, the same job also validates the plugin and tests the board. See [how to check a plugin change](../../process/setup.md#check-a-plugin-change).
 - **Find missing pages before handoff.** Verification flags unlisted program and product briefs, broken local links and missing Markdown headings. The check runs offline and points to the file to fix.
-- **Keep the brain useful.** Browse Markdown or a local DocFX site with `os-view`. Ask `os-drift-audit` to report discrepancies. Automatic repairs need a separate owner decision.
+- **Keep the brain useful.** Browse Markdown or a local DocFX site with `os-view`. The DocFX viewer includes the Content guide. Official template CI now builds the viewer. Ask `os-drift-audit` to report discrepancies. Automatic repairs need a separate owner decision.
 - **Choose what comes first.** Use `co-strategy` to define the customers you serve, set an observable goal and decide which requests can wait. Agents can explain those priorities without changing the backlog.
 - **Share brand guidance across repositories.** Choose company, product or both during `os-setup`, or skip branding. Existing teams can run `co-branding` in their trusted AI OS root at any time. Products inherit company guidance by default and can extend it or stand alone. Assets stay in place.
 - **Browse your design system.** Ask `os-view` for the interactive guide. It uses existing brand profiles and works without a connected library. Use `co-design-system` for an authorized asset comparison or a drift report.
@@ -24,7 +24,7 @@ Choose how much to delegate and how many stories your team can work on at once. 
 - **Close out work on your schedule.** Ask for `dev-issue-close`, `dev-feature-close` or `dev-epic-close`. The manager checks the children and flags any validation that needs repeating. `dev-issue` can remove clean review copies after saving evidence. Closeout checks for leftovers and handles the builder’s worktree. Keep handoffs in your private evidence location or connect a separate private records repository.
 - **Start from the board.** In Claude Code, run `/ai-os-board` and choose **Work** on a story, bug, feature or epic. Refresh after it ships to request **Close**. The matching skill checks the handoff and leaves the GitHub issue open.
 - **Keep reading while GitHub responds.** The pane refreshes in the background and keeps the last snapshot visible. If a check takes ten seconds, choose Work or Close again once the board updates. Retry only refreshes the board.
-- **Stay current.** Ask `os-update` what has changed. The first development session due each week checks for a published release. Only the owner can approve installation.
+- **Stay current.** Ask `os-update` what has changed. A weekly workflow assigns release notices to the administrators you choose. After your team adopts an upgrade, each assistant checks its plugins against the team’s versions. Only the owner can approve installation.
 
 ## For anyone who tried the template before launch
 

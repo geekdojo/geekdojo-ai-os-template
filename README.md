@@ -174,7 +174,7 @@ Ask Claude Code or Codex in your team AI OS folder.
 
 > Check whether there’s a newer release of Geekdojo AI OS. Show me what would change before installing anything.
 
-The first development session due each week checks for a published update. [`os-update`](plugins/geekdojo-ai-os/skills/os-update/SKILL.md) compares the [installed DateVer](VERSION) with the official release. You can preview the changes in a separate worktree, review local customizations and choose when to install. Your approval is required at every autonomy level.
+The [weekly release check](process/updating.md#weekly-check) opens one issue for the team's administrators when a stable release becomes available. During setup your GitHub login is the default recipient. You can name others too. [`os-update`](plugins/geekdojo-ai-os/skills/os-update/SKILL.md) compares the [installed DateVer](VERSION) with the official release. You can preview the changes in a separate worktree, review local customizations and choose when to install. Only the team owner can approve installation, at every autonomy level. After your team updates, your assistant checks for a local version mismatch and helps you [refresh the connection](process/updating.md#refresh-your-assistant).
 
 Your [company plugin](process/company-plugins.md) has its own version. The preview checks that its files and registrations stay intact. If there’s no stable release yet, there’s nothing to install.
 

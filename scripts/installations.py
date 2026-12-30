@@ -194,6 +194,26 @@ def check_projects(team):
             product_for(Path(team["root"]), current["repo"], binding["product"])
 
 
+def check_local(host):
+    """Check the current installation after pulling the team branch. No GitHub requests."""
+    brain, origin = checkout(ROOT)
+    market = company.marketplace(ROOT)
+    team = registry(host).get(market)
+    if (brain != ROOT or not team or team["root"] != str(ROOT) or team.get("pending")
+            or team["projects"][str(ROOT)] != origin or not source_matches(host, ROOT, market, ROOT)):
+        raise ValueError("Verify the registered team and marketplace before refreshing any plugins.")
+    installed = active(host, ROOT)
+    if set(installed) != {name + "@" + market for name in team["plugins"]}:
+        raise ValueError("Check for disabled or unexpected plugins before refreshing this team.")
+    for name in team["plugins"]:
+        expected = verify.metadata(ROOT, f"plugins/{name}/.{host}-plugin/plugin.json")["version"]
+        current = installed[f"{name}@{market}"]
+        if current != expected:
+            raise ValueError(f"{market} uses {name} {expected}. This {host} connection has {current}. "
+                             f"Preview python3 scripts/installations.py connect {host} in the team checkout. "
+                             "Refresh only with approval and verify in a fresh session.")
+
+
 def connect(args, teams):
     host = args.host
     brain, origin = checkout(ROOT)
@@ -391,7 +411,7 @@ def disconnect(args, teams):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("connect", "disconnect", "list", "resolve"):
+    for name in ("connect", "disconnect", "list", "resolve", "check-local"):
         cmd = commands.add_parser(name, allow_abbrev=False)
         cmd.add_argument("host", choices=HOSTS)
         if name in ("connect", "disconnect"):
@@ -405,7 +425,9 @@ def main(argv=None):
         if name == "disconnect":
             cmd.add_argument("--market", required=True)
     args = parser.parse_args(argv)
-    if args.command == "resolve":
+    if args.command == "check-local":
+        check_local(args.host)
+    elif args.command == "resolve":
         result = resolve(args.host, args.project or Path.cwd())
         if not source_matches(args.host, ROOT, result["market"], Path(result["brain"])):
             raise ValueError("Missing marketplace. Reconnect before continuing.")
