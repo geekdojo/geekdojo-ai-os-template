@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import updates
 
 
-def metadata(version="2026.12.26.10", sha="a"*40):
+def metadata(version="2026.12.10", sha="a"*40):
     release = {"tagName": version, "isDraft": False, "isPrerelease": False, "tagCommit": {"oid": sha, "tree": {"oid": "c" * 40}},
                "url": f"{updates.PUBLIC}/releases/tag/{version}"} if version else None
     return {"repository": {"nameWithOwner": updates.UPSTREAM, "latestRelease": release}}
@@ -29,7 +29,7 @@ class UpdateTests(unittest.TestCase):
             (self.root / name).mkdir()
         (self.root / "AGENTS.md").write_text("Keep our decisions.")
         self.version = self.root / "VERSION"
-        self.version.write_text("2026.12.26.2\n")
+        self.version.write_text("2026.12.2\n")
         self.clock = 1800000000
         self.tree = "c" * 40
         self.history = "d" * 40
@@ -58,11 +58,11 @@ class UpdateTests(unittest.TestCase):
 
     def test_check_only_uses_fixed_upstream_and_never_writes_the_checkout(self):
         text = self.run_cli("check")
-        self.assertIn("2026.12.26.10 is available", text)
-        self.assertIn("/blob/" + "a"*40 + "/releases/2026.12.26.10/upgrade-guide-for-agents.md", text)
+        self.assertIn("2026.12.10 is available", text)
+        self.assertIn("/blob/" + "a"*40 + "/releases/2026.12.10/upgrade-guide-for-agents.md", text)
         self.github.assert_called_once_with(updates.LATEST)
         self.assertFalse(list((self.root / ".git").iterdir()))
-        self.assertEqual(self.version.read_text(), "2026.12.26.2\n")
+        self.assertEqual(self.version.read_text(), "2026.12.2\n")
 
     def test_due_once_per_week_with_manual_check_and_version_change(self):
         def check():
@@ -74,7 +74,7 @@ class UpdateTests(unittest.TestCase):
         self.assertIn("is available", self.run_cli("check"))
         self.clock += 1
         self.assertIn("is available", check())
-        self.version.write_text("2026.12.26.10")
+        self.version.write_text("2026.12.10")
         self.assertEqual(check(), "")
         self.assertEqual(self.github.call_count, 4)
         data = json.loads(updates.stamp(self.root).read_text())
@@ -89,23 +89,36 @@ class UpdateTests(unittest.TestCase):
         self.assertIn("is available", self.run_cli("check", "--if-due"))
 
     def test_missing_older_or_same_release_is_not_an_upgrade(self):
-        for version in (None, "2026.11.30.18", "2026.12.26.2"):
+        for version in (None, "2026.11.18", "2026.12.2"):
             self.github.return_value = metadata(version)
             self.assertNotIn("is available", self.run_cli("check"))
             self.assertEqual(updates.check(self.root, automatic=True), "")
 
     def test_equal_version_checks_source_and_recognizes_later_upgrades(self):
-        self.version.write_text("2026.12.26.10")
+        self.version.write_text("2026.12.10")
         self.assertIn("No newer", self.run_cli("check"))
         self.tree = "b" * 40
         self.assertIn("Review the baseline", self.run_cli("check"))
         self.history += "\n" + "a"*40
         self.assertIn("No newer", self.run_cli("check"))
-        self.assertIn("already installed", self.run_cli("prepare", "2026.12.26.10", "--sha", "a"*40, code=1))
+        self.assertIn("already installed", self.run_cli("prepare", "2026.12.10", "--sha", "a"*40, code=1))
 
     def test_legacy_team_can_use_a_separately_reviewed_helper(self):
         self.version.unlink()
-        self.assertIn("before DateVer", self.run_cli("check"))
+        self.assertIn("before CalVer", self.run_cli("check"))
+
+    def test_preview_version_is_only_admitted_as_an_installed_baseline(self):
+        self.version.write_text("2026.12.26.1\n")
+        self.github.return_value = metadata("2026.12.0")
+        self.assertIn("2026.12.0 is available", self.run_cli("check"))
+        with patch("upgrade.prepare", return_value=self.root / "preview") as stage:
+            self.run_cli("prepare", "2026.12.0", "--sha", "a" * 40)
+            stage.assert_called_once_with(self.root, "2026.12.0", "a" * 40)
+        self.github.return_value = metadata("2026.12.26.1")
+        self.run_cli("check", code=1)
+        self.version.write_text("2026.12.27.1")
+        self.github.return_value = metadata("2026.12.0")
+        self.run_cli("check", code=1)
 
     def test_company_recheck_uses_the_trusted_helper_offline(self):
         preview = self.root / "pending merge"
@@ -118,7 +131,7 @@ class UpdateTests(unittest.TestCase):
 
     def test_reject_nonstable_foreign_or_incomplete_release(self):
         for key, value in (("isDraft", True), ("isPrerelease", True), ("url", "https://example.invalid"),
-                           ("tagName", "2026.13.02.1"), ("tagCommit", None), ("tagCommit", {"oid": "abc"})):
+                           ("tagName", "2026.13.1"), ("tagCommit", None), ("tagCommit", {"oid": "abc"})):
             reply = metadata()
             reply["repository"]["latestRelease"][key] = value
             self.github.return_value = reply
@@ -128,16 +141,16 @@ class UpdateTests(unittest.TestCase):
 
     def test_only_matching_newer_approved_version_is_staged(self):
         with patch("upgrade.prepare", return_value=self.root / "preview") as stage:
-            for version, sha in (("2026.12.26.9", "a" * 40), ("2026.12.26.10", "b" * 40),
-                                 ("2026.12.26.1", "a" * 40), ("2026.12.26.10", "bad")):
+            for version, sha in (("2026.12.9", "a" * 40), ("2026.12.10", "b" * 40),
+                                 ("2026.12.1", "a" * 40), ("2026.12.10", "bad")):
                 self.run_cli("prepare", version, "--sha", sha, code=1)
             stage.assert_not_called()
-            output = self.run_cli("prepare", "2026.12.26.10", "--sha", "a" * 40)
-            stage.assert_called_once_with(self.root, "2026.12.26.10", "a" * 40)
+            output = self.run_cli("prepare", "2026.12.10", "--sha", "a" * 40)
+            stage.assert_called_once_with(self.root, "2026.12.10", "a" * 40)
             self.assertIn("Preview only", output)
             self.assertIn("f" * 40, output)
             (self.root / ".ai-os/knowledge").mkdir()
-            self.assertIn("relocated brain", self.run_cli("prepare", "2026.12.26.10", "--sha", "a" * 40))
+            self.assertIn("relocated brain", self.run_cli("prepare", "2026.12.10", "--sha", "a" * 40))
 
     def test_cache_corruption_and_redirects(self):
         stamp = updates.stamp(self.root)
@@ -146,7 +159,7 @@ class UpdateTests(unittest.TestCase):
         stamp.unlink()
         stamp.symlink_to(self.version)
         self.run_cli("check", "--if-due", code=1)
-        self.assertEqual(self.version.read_text(), "2026.12.26.2\n")
+        self.assertEqual(self.version.read_text(), "2026.12.2\n")
         self.version.unlink()
         self.version.symlink_to(self.root / "AGENTS.md")
         self.run_cli("check", code=1)

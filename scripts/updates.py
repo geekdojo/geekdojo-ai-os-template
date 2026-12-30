@@ -13,7 +13,7 @@ import time
 
 sys.dont_write_bytecode = True
 import boards
-import datever
+import calver
 
 UPSTREAM = "geekdojo/geekdojo-ai-os-template"
 PUBLIC = f"https://github.com/{UPSTREAM}"
@@ -45,7 +45,7 @@ def latest():
     if release is None:
         return None
     version = release["tagName"]
-    datever.parse(version)
+    calver.parse(version)
     sha = release["tagCommit"]["oid"]
     tree = release["tagCommit"]["tree"]["oid"]
     if (release["isDraft"] is not False or release["isPrerelease"] is not False
@@ -63,7 +63,7 @@ def installed(root):
         raise ValueError("refusing a redirected VERSION file")
     if not path.exists():
         return None
-    return datever.current(root)
+    return calver.current(root, installed=True)
 
 
 def git(root, *args):
@@ -121,13 +121,13 @@ def check(root, automatic=False):
         remember(path, now, local, True)
     if not release:
         return "" if automatic else "No stable Geekdojo AI OS release is published yet."
-    if local and datever.parse(local) > datever.parse(release.version):
+    if local and calver.installed_key(local) > calver.parse(release.version):
         return "" if automatic else f"Local {local} is ahead of stable {release.version}. Check its origin. Do not downgrade."
     if local == release.version and not mismatch:
         return "" if automatic else f"Installed {local}. No newer stable release."
     headline = (f"Local VERSION says {local}, but the published source was not found in the team history. "
                 "Review the baseline before upgrading." if mismatch else
-                f"Geekdojo AI OS {release.version} is available (installed {local or 'before DateVer'}).")
+                f"Geekdojo AI OS {release.version} is available (installed {local or 'before CalVer'}).")
     return (f"{headline}\n"
             f"Notes: {PUBLIC}/releases/tag/{release.version}\nAgent guide: {release.guide}\n"
             f"Release commit: {release.sha}\nAsk the owner before updating with os-update.")
@@ -135,8 +135,8 @@ def check(root, automatic=False):
 
 def prepare(root, requested, sha):
     local = installed(root)
-    datever.parse(requested)
-    if local and datever.parse(local) > datever.parse(requested):
+    calver.parse(requested)
+    if local and calver.installed_key(local) > calver.parse(requested):
         raise ValueError("cannot stage a downgrade")
     release = latest()
     if not release or (requested, sha) != (release.version, release.sha):

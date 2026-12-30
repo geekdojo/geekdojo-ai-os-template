@@ -174,11 +174,13 @@ Ask Claude Code or Codex in your team AI OS folder.
 
 > Check whether there’s a newer release of Geekdojo AI OS. Show me what would change before installing anything.
 
-The [weekly release check](process/updating.md#weekly-check) opens one issue for the team's administrators when a stable release becomes available. During setup your GitHub login is the default recipient. You can name others too. [`os-update`](plugins/geekdojo-ai-os/skills/os-update/SKILL.md) compares the [installed DateVer](VERSION) with the official release. You can preview the changes in a separate worktree, review local customizations and choose when to install. Only the team owner can approve installation, at every autonomy level. After your team updates, your assistant checks for a local version mismatch and helps you [refresh the connection](process/updating.md#refresh-your-assistant).
+The [weekly release check](process/updating.md#weekly-check) opens one issue for the team's administrators when a stable release becomes available. During setup your GitHub login is the default recipient. You can name others too. [`os-update`](plugins/geekdojo-ai-os/skills/os-update/SKILL.md) compares the [installed version](VERSION) with the official release. You can preview the changes in a separate worktree, review local customizations and choose when to install. Only the team owner can approve installation, at every autonomy level. After your team updates, your assistant checks for a local version mismatch and helps you [refresh the connection](process/updating.md#refresh-your-assistant).
 
 Your [company plugin](process/company-plugins.md) has its own version. The preview checks that its files and registrations stay intact. If there’s no stable release yet, there’s nothing to install.
 
-Each [release](https://github.com/geekdojo/geekdojo-ai-os-template/releases) includes notes for your team and a version-specific `upgrade-guide-for-agents.md`. See the [update and rollback procedure](process/updating.md) or [maintainer release process](process/releasing.md).
+Each [release](https://github.com/geekdojo/geekdojo-ai-os-template/releases) uses calendar versioning (CalVer). The first release in a UTC month ends in `.0`, for example `2026.12.0`. The next one that month is `2026.12.1`. If your team copied the template before the first release, follow the [first upgrade procedure](process/updating.md#first-upgrade-for-an-older-team).
+
+Each release includes notes for your team and a version-specific `upgrade-guide-for-agents.md`. See the [update and rollback procedure](process/updating.md) or [maintainer release process](process/releasing.md).
 
 ## What's in the checkout
 

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Approved DateVer from VERSION (YYYY.MM.DD.N)"
+        description: "Approved CalVer from VERSION (YYYY.MM.MICRO)"
         required: true
         type: string
       approved_sha:
@@ -30,7 +30,7 @@ concurrency:
 
 env:
   GH_HOST: github.com
-  DATEVER: ${{ inputs.version }}
+  CALVER: ${{ inputs.version }}
   APPROVED_SHA: ${{ inputs.approved_sha }}
 
 jobs:
@@ -60,7 +60,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$APPROVED_SHA"
           published=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
             jq -ce '[.[][] | select(.draft == false and .prerelease == false) | .tag_name]')
-          python3 -B scripts/datever.py check --release "$DATEVER" --published "$published"
+          python3 -B scripts/calver.py check --release "$CALVER" --published "$published"
       - name: Verify the candidate
         run: python3 -B scripts/verify.py
       - name: Test the plugin and install the candidate in both assistants
@@ -87,10 +87,10 @@ jobs:
           set -euo pipefail
           repo="repos/$GITHUB_REPOSITORY"
           test "$APPROVED_SHA" = "$GITHUB_SHA"
-          test "${DATEVER%.*}" = "$(date -u +%Y.%m.%d)"
+          test "${CALVER%.*}" = "$(date -u +%Y.%m)"
           notes="$RUNNER_TEMP/release-notes.md"
           guide="$RUNNER_TEMP/upgrade-guide-for-agents.md"
-          files="$repo/contents/releases/$DATEVER"
+          files="$repo/contents/releases/$CALVER"
           gh api -H 'Accept: application/vnd.github.raw' "$files/release-notes.md?ref=$APPROVED_SHA" > "$notes"
           gh api -H 'Accept: application/vnd.github.raw' "$files/upgrade-guide-for-agents.md?ref=$APPROVED_SHA" > "$guide"
           test -s "$notes"
@@ -103,10 +103,10 @@ jobs:
           done
           test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "$APPROVED_SHA"
           # GitHub rejects an existing tag. Never reuse or move it on retry.
-          gh api --method POST "$repo/git/refs" -f ref="refs/tags/$DATEVER" -f sha="$APPROVED_SHA" |
+          gh api --method POST "$repo/git/refs" -f ref="refs/tags/$CALVER" -f sha="$APPROVED_SHA" |
             jq -e --arg sha "$APPROVED_SHA" '.object.sha == $sha and .object.type == "commit"'
-          gh release create "$DATEVER" "$guide" --repo "$GITHUB_REPOSITORY" --target "$APPROVED_SHA" \
-            --verify-tag --latest --title "Geekdojo AI OS $DATEVER" --notes-file "$notes"
-          test "$(gh api "$repo/git/ref/tags/$DATEVER" --jq .object.sha)" = "$APPROVED_SHA"
-          gh release view "$DATEVER" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,url |
-            jq -e --arg tag "$DATEVER" 'select(.tagName == $tag and .isDraft == false and .isPrerelease == false) | .url'
+          gh release create "$CALVER" "$guide" --repo "$GITHUB_REPOSITORY" --target "$APPROVED_SHA" \
+            --verify-tag --latest --title "Geekdojo AI OS $CALVER" --notes-file "$notes"
+          test "$(gh api "$repo/git/ref/tags/$CALVER" --jq .object.sha)" = "$APPROVED_SHA"
+          gh release view "$CALVER" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,url |
+            jq -e --arg tag "$CALVER" 'select(.tagName == $tag and .isDraft == false and .isPrerelease == false) | .url'

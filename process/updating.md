@@ -8,7 +8,7 @@ Each team can run a different version. Confirm the team, GitHub account and prim
 
 Your team’s copy checks for a stable Geekdojo AI OS release every Monday using the **AI OS release notices** workflow in GitHub Actions. It works even if nobody opens an assistant. With the owner's approved administrator list, the workflow files a single maintenance issue in the team AI OS repository and assigns it to those people. The issue links to the release notes and agent guide and includes an `os-update` prompt. It never installs anything or adds the issue to a product board. Exclude these notices from any automatic Project imports you manage.
 
-Record the decision in the issue. Closing it keeps the same release from being proposed again. A later release gets its own issue. If a release has the same DateVer as your copy but its source is missing from team history, review the starting revision with the owner. If there is no stable release, the workflow files nothing.
+Record the decision in the issue. Closing it keeps the same release from being proposed again. A later release gets its own issue. If a release has the same version number as your copy but its source is missing from team history, review the starting revision with the owner. If there is no stable release, the workflow files nothing.
 
 For an immediate read-only check, ask `os-update` or run `python3 scripts/updates.py check` from your trusted team root. The release lookup sends no team files or installed version. Only the owner can authorize preparation or installation. Administrators receive notices and help maintain the brain. This designation grants no GitHub permissions or additional authority.
 
@@ -30,23 +30,23 @@ On the default branch check **Actions → AI OS release notices**. A failed chec
 
 ## Refresh your assistant
 
-After the owner integrates an update, pull the team's approved changes. In a development session the assistant checks only the plugins this team enabled on this computer. To check manually from the connected team root, run `python3 scripts/installations.py check-local claude` or substitute `codex`. A match produces no message. This local comparison requires no GitHub release lookup.
+After the owner integrates an update, pull the team's approved changes. In a development session the assistant checks only the plugins this team enabled on this computer. To check manually from the connected team root, run `python3 scripts/installations.py check-local claude` or substitute `codex`. Compare the installed version with the team’s plugin manifests. For a release such as `2027.01.0`, the manifests and assistants use `2027.1.0`. A match produces no message. This local comparison requires no GitHub release lookup.
 
 If versions differ, preview `python3 scripts/installations.py connect claude` or substitute `codex`. Confirm the same team, plugin choices and paths. Apply the reviewed refresh with `--apply` only after approval. Repeat for the other assistant if you use both. Start a fresh session and verify one familiar product, its board and a known decision. When sessions cannot start due to a version difference, perform these checks from the trusted team root first. For an uncertain source or conflicting team, resolve the [connection](installations.md#connect) before making changes.
 
 ## First upgrade for an older team
 
-Use this procedure if your brain still lives in `.ai-os/knowledge/` or your team has no update skill. An older updater cannot move team records into the visible sections. You can ask an assistant to follow the [template README](https://github.com/geekdojo/geekdojo-ai-os-template#update-a-team-copy). **Do not run os-setup again.**
+Use this procedure if your team copied the template before the first stable release, your brain still lives in `.ai-os/knowledge/` or your team has no update skill. This includes the unpublished `2026.12.26.1` snapshot. Its updater expects four numbers and cannot read a CalVer tag. Keep the team’s original VERSION intact so the reviewed updater can verify its source. You can ask an assistant to follow the [template README](https://github.com/geekdojo/geekdojo-ai-os-template#update-a-team-copy). **Do not run os-setup again.**
 
 1. Read the [latest stable release](https://github.com/geekdojo/geekdojo-ai-os-template/releases/latest) from the official repository. If there is none, stop. Confirm the published tag and full commit. Review the release notes and guide.
 2. With the owner's agreement, check out that exact release in a separate temporary directory. Verify the commit against the official release. Inspect the updater, its imports and the instructions before running them. Do not install this temporary checkout as a plugin.
-3. From the reviewed release checkout run `python3 scripts/updates.py --team "/absolute/path/to/team-ai-os" check`. If VERSION is absent, the helper looks for the exact original template tree. An ambiguous or missing baseline needs the owner's help. Never guess a starting revision or replace the team checkout.
+3. From the reviewed release checkout run `python3 scripts/updates.py --team "/absolute/path/to/team-ai-os" check`. When preparing the preview for a copy generated from the template, the helper checks the original template tree. An ambiguous or missing baseline needs the owner's help. Never guess a starting revision or replace the team checkout.
 
 ## Prepare a preview
 
 Use the signed-in team owner's approved release. Verify the team checkout is on its default branch with no pending changes, the intended origin is private or organization-internal and the local branch matches the remote. Keep any uncommitted user work safe. Record the original team commit and any pending upgrades. If a preview already exists, inspect it before retrying. If Git has a custom merge driver, pause and review that setup with the owner before any manual merge.
 
-Read each version's notes and agent guide from the official release commit, including intermediate releases since the installed version. Use numeric DateVer order, so sequence 10 follows sequence 9. For a team predating DateVer start at the first applicable guide. Discuss the impact on local settings and extensions. With owner agreement to preview the named release, substitute the exact version and commit from the check.
+Read each version's notes and agent guide from the official release commit, including intermediate releases since the installed version. Compare CalVer numbers by year, month and release number. For example, `2026.12.10` follows `2026.12.9`, and the first release of January is `2027.01.0`. For a team using an unpublished snapshot, start at the first stable release’s guide. Discuss the impact on local settings and extensions. With owner agreement to preview the named release, substitute the exact version and commit from the check.
 
 If the installed updater lacks `check-company`, or for an older team, run these commands from the **reviewed release checkout**.
 

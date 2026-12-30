@@ -35,7 +35,7 @@ class BundleTests(unittest.TestCase):
             ".ai-os/autonomy.json": '{"organization":{"level":"Deliver"},"products":{},"repositories":{},"stories":{}}',
             ".ai-os/preferences.json": '{"viewer":"markdown","driftAudit":"report"}',
         }
-        release = f"releases/{verify.datever.current(verify.ROOT)}"
+        release = f"releases/{verify.calver.current(verify.ROOT)}"
         for name in (*verify.REQUIRED, f"{release}/release-notes.md", f"{release}/upgrade-guide-for-agents.md"):
             dest = self.root / name
             dest.parent.mkdir(parents=True, exist_ok=True)
