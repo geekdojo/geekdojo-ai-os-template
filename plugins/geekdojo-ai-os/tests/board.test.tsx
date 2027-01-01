@@ -117,10 +117,10 @@ test('only an explicit request reads the file and project, then draws both surfa
 })
 
 const work = [
-  { type: 'Story', skill: 'dev-issue', number: 23 },
+  { type: 'Story', skill: 'dev-story', number: 23 },
   { type: 'Feature', skill: 'dev-feature', number: 24 },
   { type: 'Epic', skill: 'dev-epic', number: 25 },
-  { type: 'Bug', skill: 'dev-issue', number: 26 },
+  { type: 'Bug', skill: 'dev-bug', number: 26 },
 ]
 
 test('Work and Close request the selected product and exact issue across repositories on both surfaces', async ($, on) => {
@@ -177,6 +177,32 @@ test('a stale button refreshes without changing the requested action or running 
   await ui.unmount()
 })
 
+test('reclassifying a story as a bug requires a fresh Work or Close request', async ($, on) => {
+  const mock = await start($, on)
+  const key = 'run-example/ai-os#23'
+  for (const status of ['Backlog', 'Shipped']) {
+    const story = { ...issue, status: { name: status } }
+    mock.stdout = page([story], 1)
+    mock.ran.length = 0
+    await mock.open()
+    const ui = await $.ui.mount({ ...pane, surface: 'desktop' })
+    mock.stdout = page([{ ...story, content: {
+      ...story.content, title: '[Bug] Missing deliveries', issueType: { name: 'Task' },
+    } }], 1)
+    await ui.press({ key })
+    await mock.settle()
+    expect(mock.ran).toEqual([])
+    expect(await ui.find({ type: 'Text', text: /Nothing started/ })).toBeDefined()
+    await ui.press({ key })
+    await mock.settle()
+    expect(mock.ran).toEqual([{
+      command: 'geekdojo-ai-os:dev-bug' + (status === 'Shipped' ? '-close' : ''),
+      args: 'example/ai-os#23 --product dispatch',
+    }])
+    await ui.unmount()
+  }
+})
+
 test('partial data with GraphQL errors cannot authorize a button press', async ($, on) => {
   const mock = await start($, on)
   await mock.open()
@@ -202,6 +228,8 @@ test('no actions on ambiguous, unsafe, closed or non-issue rows', async ($, on) 
     { repository: { nameWithOwner: 'example/repo\n --option' } }, { repository: { nameWithOwner: 'example/..' } },
     { number: -1 }, { number: '23' }, { title: 'No issue type' }, { title: '[Decision] Permit this?' },
     { issueType: { name: 'Epic' } }, { issueType: { name: 'Decision' } },
+    { issueType: { name: 'Bug' } }, { issueType: { name: 'Story' }, title: '[Bug] Missing deliveries' },
+    { issueType: { name: 'Task' }, title: 'Unknown work type' },
   ].map(overrides => ({ ...issue, content: { ...issue.content, ...overrides } }))
   for (const name of ['Done', 'Dropped', 'Unknown', '']) items.push({ ...issue, status: { name } })
   mock.stdout = page(items, items.length)
@@ -220,7 +248,7 @@ test('failure to launch leaves a manual command without retrying or exposing hos
   await ui.press({ key: 'run-example/ai-os#23' })
   await mock.settle()
   const text = (await ui.findAll({ type: 'Text' })).map(node => node.text).join('\n')
-  expect(text).toContain('before retrying /geekdojo-ai-os:dev-issue example/ai-os#23 --product dispatch')
+  expect(text).toContain('before retrying /geekdojo-ai-os:dev-story example/ai-os#23 --product dispatch')
   expect(text).not.toContain('private host detail')
   expect(mock.ran).toHaveLength(1)
   await ui.unmount()

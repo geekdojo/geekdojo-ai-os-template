@@ -80,6 +80,14 @@ class CloseoutTests(unittest.TestCase):
             return err.getvalue()
         return out.getvalue()
 
+    def test_parent_inventory_identifies_the_matching_closeout_for_each_typed_child(self):
+        self.story["title"] = "[Bug] Wrong total"
+        report = self.check(0)
+        lines = [line for line in report.splitlines() if line.startswith("REVIEW")]
+        self.assertIn("dev-bug-close", next(line for line in lines if "web#21 " in line))
+        self.assertIn("dev-story-close", next(line for line in lines if "team#24 " in line))
+        self.assertNotIn("dev-", next(line for line in lines if "team#21 " in line))
+
     def test_child_first_across_repos_and_fresh_reads_after_regression(self):
         self.story["state"] = "CLOSED"
         rows = self.check(0).splitlines()

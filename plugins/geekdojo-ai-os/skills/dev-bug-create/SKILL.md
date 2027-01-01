@@ -1,6 +1,6 @@
 ---
-name: create-bug
-description: Turn a customer bug report, regression or independent validation finding into a GitHub defect report for dev-issue. Check for existing work first. Draft by default and file only with explicit owner approval.
+name: dev-bug-create
+description: Turn a customer bug report, regression or independent validation finding into a GitHub defect report for dev-bug. Check for existing work first. Draft by default and file only with explicit owner approval.
 ---
 
 # Create a bug
@@ -11,7 +11,7 @@ Use the owner's trusted AI OS checkout. Ask for the path if unknown. Read `AGENT
 
 ## Find the right work
 
-Check the intended behavior against the product brief, relevant decisions and acceptance cases. Search open and closed issues across the product's relevant repositories for the same failure. Follow [the validation rules](../../../../process/rules.md#when-a-check-fails). For an in-scope failure or a possible duplicate, show the matching issue and evidence, then stop before filing. Reopening a closed issue requires separate owner authorization. If the request is for new behavior, offer `create-story`.
+Check the intended behavior against the product brief, relevant decisions and acceptance cases. Search open and closed issues across the product's relevant repositories for the same failure. Follow [the validation rules](../../../../process/rules.md#when-a-check-fails). For an in-scope failure or a possible duplicate, show the matching issue and evidence, then stop before filing. Reopening a closed issue requires separate owner authorization. If the request is for new behavior, offer `dev-story-create`.
 
 ## Draft the report
 
@@ -24,4 +24,4 @@ Use [Development work](../../../../.github/ISSUE_TEMPLATE/work.md) with a title 
 
 ## Hand off
 
-Preview the full draft and the proposed GitHub actions. Wait for approval. With approval, file once and verify the returned URL, approved links and Project state. Report pending setup or missing access. Then offer [dev-issue](../dev-issue/SKILL.md) with that reference. Stop before claiming, fixing or starting another session.
+Preview the full draft and the proposed GitHub actions. Wait for approval. With approval, file once and verify the returned URL, approved links and Project state. Report pending setup or missing access. Then offer [dev-bug](../dev-bug/SKILL.md) with that reference. Stop before claiming, fixing or starting another session.

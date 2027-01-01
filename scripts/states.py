@@ -169,14 +169,12 @@ def find(ref, boards, product=None, *, include_reopens=False):
     native = (issue["issueType"] or {}).get("name", "").casefold()
     label = re.match(r"^\[(Epic|Feature|Story|Bug|Decision)\]", issue["title"].strip(), re.I)
     prefix = label[1].casefold() if label else ""
-    if "bug" in (native, prefix):
-        if {"epic", "feature", "decision"}.intersection((native, prefix)):
-            raise Stop(f"{issue['name']} has conflicting issue type and title. Check the Bug classification.")
-        if issue["children"]:
-            raise Stop(f"{issue['name']} is a Bug. A Bug cannot be a parent. Check its sub-issues.")
-        issue["kind"] = "bug"
-    else:
-        issue["kind"] = native if native == "decision" else prefix or native
+    # Match the board. A generic Task can use a prefix, but two recognized types must agree.
+    if prefix and native in {"epic", "feature", "story", "bug", "decision"} and native != prefix:
+        raise Stop(f"{issue['name']} has conflicting issue type and title. Check the classification.")
+    issue["kind"] = prefix or native
+    if issue["kind"] == "bug" and issue["children"]:
+        raise Stop(f"{issue['name']} is a Bug. A Bug cannot be a parent. Check its sub-issues.")
     issue["configured"] = bool(board)
     people = [person["login"] for person in issue["assignees"]["nodes"]]
     issue["mine"], issue["others"] = me["login"] in people, [login for login in people if login != me["login"]]
@@ -299,7 +297,7 @@ def claim(ref, boards, product=None):
         viewer, latest, fresh = find(ref, boards, product)
         if (viewer != me or latest["id"] != issue["id"] or latest["state"] != "OPEN"
                 or not latest["mine"] or latest["others"] or latest["parent_url"] != issue["parent_url"]
-                or fresh != places):
+                or latest["kind"] != issue["kind"] or fresh != places):
             raise Stop(f"{name} changed during assignment.")
         check_start(latest, boards, product)
     except Stop as error:

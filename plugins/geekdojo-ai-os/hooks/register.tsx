@@ -91,11 +91,10 @@ function actionFor(item: Item): BoardAction | undefined {
   if (prefix && ['story', 'bug', 'feature', 'epic', 'decision'].includes(native) && native !== prefix) return
   const kind = prefix || native
   if (!['story', 'bug', 'feature', 'epic'].includes(kind)) return
-  const scope = kind === 'story' || kind === 'bug' ? 'issue' : kind
   const close = status === 'shipped'
   return {
     label: close ? 'Close' : 'Work',
-    command: 'geekdojo-ai-os:dev-' + scope + (close ? '-close' : ''),
+    command: 'geekdojo-ai-os:dev-' + kind + (close ? '-close' : ''),
     ref: repo + '#' + issue.number,
   }
 }

@@ -152,9 +152,9 @@ class ViewerTests(unittest.TestCase):
         process.mkdir()
         for name in ("branding", "company-plugins", "installations", "records", "dependencies", "closeout", "updating"):
             (process / f"{name}.md").write_text(f"# {name}", encoding="utf-8")
-        skill = "plugins/geekdojo-ai-os/skills/create-bug/SKILL.md"
+        skill = "plugins/geekdojo-ai-os/skills/dev-bug-create/SKILL.md"
         (process / "rules.md").write_text(
-            f"[create-bug](../{skill}) and [installed plugin](setup.md#install-geekdojo-ai-os) "
+            f"[dev-bug-create](../{skill}) and [installed plugin](setup.md#install-geekdojo-ai-os) "
             "and [CI](setup.md#check-a-plugin-change)",
             encoding="utf-8")
         for name, text in {

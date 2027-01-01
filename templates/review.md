@@ -4,7 +4,7 @@ Send the full issue URL, review size and round, product brief, applicable princi
 
 ## Prepare the review
 
-The coordinating `dev-issue` session confirms the registered application's primary checkout (`APP_ROOT`), canonical `ISSUE_URL`, full `BASE_SHA` and `HEAD_SHA`. Check that both commits are present with `git -C "$APP_ROOT" cat-file -e "${SHA}^{commit}"` for each recorded SHA. If one is missing, verify the application remote and fetch the relevant branch or PR ref with `git -C "$APP_ROOT" fetch --no-tags --no-recurse-submodules origin "$VERIFIED_REF"`. Recheck both original IDs. If unavailable or the proposed PR head has changed, stop and reconcile the brief. Never substitute the latest tip.
+The coordinating `dev-story` or `dev-bug` session confirms the registered application's primary checkout (`APP_ROOT`), canonical `ISSUE_URL`, full `BASE_SHA` and `HEAD_SHA`. Check that both commits are present with `git -C "$APP_ROOT" cat-file -e "${SHA}^{commit}"` for each recorded SHA. If one is missing, verify the application remote and fetch the relevant branch or PR ref with `git -C "$APP_ROOT" fetch --no-tags --no-recurse-submodules origin "$VERIFIED_REF"`. Recheck both original IDs. If unavailable or the proposed PR head has changed, stop and reconcile the brief. Never substitute the latest tip.
 
 Use one new absolute path outside existing checkouts for each reviewer or verifier. From AI OS, set `ROLE` to `reviewer` or `verifier` and run
 
@@ -37,7 +37,7 @@ Return PASS, BLOCK or INCOMPLETE, the full revisions, scope inspected, test evid
 
 ## Retire a review worktree
 
-After each round, `dev-issue` rechecks the exact head and clean status before accepting evidence. Once the worker has released its checkout and the verdict and evidence are safely recorded, remove this temporary copy. Keep the builder's worktree for validation and [manual closeout](../process/closeout.md). A BLOCK verdict still requires a fix. Removing the review copy never clears a finding.
+After each round, the coordinating session rechecks the exact head and clean status before accepting evidence. Once the worker has released its checkout and the verdict and evidence are safely recorded, remove this temporary copy. Keep the builder's worktree for validation and [manual closeout](../process/closeout.md). A BLOCK verdict still requires a fix. Removing the review copy never clears a finding.
 
 From AI OS, list the local review and verification worktrees associated with the issue in this clone.
 

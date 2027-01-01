@@ -254,13 +254,30 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(set(verify.SKILLS), {
             "os-setup", "os-update", "os-view", "os-drift-audit", "welcome", "co-strategy", "co-branding",
             "co-design-system", "content-plan", "content-write", "content-review",
-            "create-story", "create-bug", "create-feature", "create-epic",
-            "dev-issue", "dev-feature", "dev-epic", "dev-issue-close", "dev-feature-close", "dev-epic-close",
+            "dev-story-create", "dev-bug-create", "dev-feature-create", "dev-epic-create",
+            "dev-story", "dev-bug", "dev-feature", "dev-epic",
+            "dev-story-close", "dev-bug-close", "dev-feature-close", "dev-epic-close",
         })
         verify.check_bundle(self.root)
-        (self.plugin / "skills/create-story/SKILL.md").unlink()
-        with self.assertRaisesRegex(ValueError, "create-story"):
+        (self.plugin / "skills/dev-story-create/SKILL.md").unlink()
+        with self.assertRaisesRegex(ValueError, "dev-story-create"):
             verify.check_bundle(self.root)
+
+    def test_story_and_bug_handoffs_use_matching_skills_and_shared_procedures(self):
+        skills = verify.ROOT / "plugins" / verify.PLUGIN / "skills"
+        for kind in ("story", "bug"):
+            name = f"dev-{kind}"
+            build = skills / name / "SKILL.md"
+            close = skills / (name + "-close") / "SKILL.md"
+            for page, target in (
+                (skills / (name + "-create") / "SKILL.md", build),
+                (build, close),
+                (build, verify.ROOT / "process/develop-one.md"),
+                (close, verify.ROOT / "process/close-one.md"),
+            ):
+                with self.subTest(page=page, target=target):
+                    links = verify.links(page.read_text(encoding="utf-8"))
+                    self.assertIn(target, {(page.parent / link).resolve() for link in links})
 
     def test_content_skills_and_their_shared_guide_are_required(self):
         self.bundle()
@@ -312,8 +329,8 @@ class BundleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ISSUE_TEMPLATE/work.md"):
             verify.check_bundle(self.root)
         shutil.copyfile(verify.ROOT / form.relative_to(self.root), form)
-        (self.plugin / "skills/create-bug/SKILL.md").unlink()
-        with self.assertRaisesRegex(ValueError, "create-bug"):
+        (self.plugin / "skills/dev-bug-create/SKILL.md").unlink()
+        with self.assertRaisesRegex(ValueError, "dev-bug-create"):
             verify.check_bundle(self.root)
 
     def test_strategy_applies_only_when_indexed_and_references_registered_products(self):
@@ -411,7 +428,7 @@ class BundleTests(unittest.TestCase):
 
     def test_local_skill_cannot_shadow_the_plugin(self):
         self.bundle()
-        duplicate = self.root / ".agents/skills/dev-issue"
+        duplicate = self.root / ".agents/skills/dev-story"
         duplicate.mkdir(parents=True)
         (duplicate / "SKILL.md").write_text("Stale copy", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "duplicate"):
@@ -420,7 +437,7 @@ class BundleTests(unittest.TestCase):
     def test_no_page_may_be_left_half_merged(self):
         self.bundle()
         verify.check_bundle(self.root)
-        for name in ("README.md", "notes/depots.md", "plugins/geekdojo-ai-os/skills/dev-issue/more.md",
+        for name in ("README.md", "notes/depots.md", "plugins/geekdojo-ai-os/skills/dev-story/more.md",
                      ".github/notes.md"):
             with self.subTest(name=name):
                 page = self.root / name

@@ -127,6 +127,28 @@ class StateTests(unittest.TestCase):
             self.assertEqual(issue["kind"], "bug")
         self.assertFalse(self.sent)
 
+    def test_story_and_bug_must_agree_with_the_board_before_claim(self):
+        for prefix, native in (("Story", "Bug"), ("Bug", "Story"), ("Story", "Feature")):
+            with self.subTest(prefix=prefix, native=native):
+                self.links.update(title=f"[{prefix}] Check totals", issueType={"name": native})
+                self.assertIn("conflicting issue type", self.invoke("claim", URL, success=False))
+                self.assertFalse(self.sent)
+        self.links.update(title="[Story] Show totals", issueType={"name": "Task"})
+        self.assertEqual(states.find("#23", [BOARD], "dispatch")[1]["kind"], "story")
+
+    def test_type_change_during_assignment_prevents_project_move(self):
+        self.links["title"] = "[Story] Show totals"
+        original = states.find
+
+        def reclassify(*args, **kwargs):
+            if self.sent:
+                self.links["title"] = "[Bug] Wrong totals"
+            return original(*args, **kwargs)
+
+        with patch.object(states, "find", reclassify):
+            self.assertIn("changed during assignment", self.invoke("claim", URL, success=False))
+        self.assertEqual([q for q, _ in self.sent], [states.ASSIGN])
+
     def test_bug_cannot_override_a_manager_or_decision_or_have_children(self):
         for prefix, kind in (("Bug", "Feature"), ("Bug", "Decision"), ("Epic", "Bug"), ("Decision", "Bug")):
             self.links.update(title=f"[{prefix}] Check totals", issueType={"name": kind})

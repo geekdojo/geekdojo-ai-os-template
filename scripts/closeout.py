@@ -84,6 +84,8 @@ def report(tree, scope):
 
         parent = issue["parent_url"]
         link = f" · parent {tree.lookup(parent)[0]['name']}" if parent else ""
+        if role == "issue" and kind in ("story", "bug"):
+            link += f" · dev-{kind}-close"
         action = "HOLD" if reasons else "REVIEW"
         detail = " · ".join(reasons) or "check current evidence and subsequent changes"
         rows.append(f"{action} {issue['name']} ({role}) · {issue['state']} · {label}{link}{history} · {detail} · {url}")

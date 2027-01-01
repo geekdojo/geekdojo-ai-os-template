@@ -72,11 +72,12 @@ Choose **Work** to request the development skill for that row. Once an open issu
 
 | Issue | Work | Close |
 | --- | --- | --- |
-| Story or bug | `dev-issue` | `dev-issue-close` |
+| Story | `dev-story` | `dev-story-close` |
+| Bug | `dev-bug` | `dev-bug-close` |
 | Feature | `dev-feature` | `dev-feature-close` |
 | Epic | `dev-epic` | `dev-epic-close` |
 
-If there’s no button, check the issue type and Project status. For repositories without issue types, keep the [title prefix](creating-work.md) such as `[Feature]`. Use `[Bug]` when reporting a defect with the general work form.
+If there’s no button, check the issue type and Project status. A [recognized type and title prefix](develop-one.md#check-the-work-type) must agree. For repositories without issue types, keep the [title prefix](creating-work.md) such as `[Feature]`. Use `[Bug]` when reporting a defect with the general work form.
 
 The pane checks the board again when you press **Work** or **Close**. If that check takes ten seconds or the action changes, the refresh continues and the request expires. Read the updated row and choose again. **Retry** never repeats a Work or Close request. The skill receives the full issue reference and product. The usual repository, dependency and approval checks still apply. With a text snapshot, ask for the skill directly.
 
