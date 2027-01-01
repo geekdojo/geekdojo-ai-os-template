@@ -20,6 +20,7 @@ def ancestor_holds(tree):
     url = tree.root
     while parent := tree.lookup(url)[0]["parent_url"]:
         issue, places = tree.lookup(parent)
+        states.check_work_parent(tree.lookup(url)[0], issue)
         if issue["children"].count(url) != 1:
             raise states.Stop("Parent and child links disagree. Refresh the issue tree.")
         if issue["blockers"] or frontier.status(places) in ("blocked", "dropped"):
@@ -84,6 +85,8 @@ def report(tree, scope):
 
         parent = issue["parent_url"]
         link = f" · parent {tree.lookup(parent)[0]['name']}" if parent else ""
+        if role == "issue" and kind in ("story", "bug"):
+            link += f" · dev-{kind}-close"
         action = "HOLD" if reasons else "REVIEW"
         detail = " · ".join(reasons) or "check current evidence and subsequent changes"
         rows.append(f"{action} {issue['name']} ({role}) · {issue['state']} · {label}{link}{history} · {detail} · {url}")
@@ -95,13 +98,18 @@ def report(tree, scope):
 
 def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    cli.add_argument("scope", choices=("issue", "feature", "epic"))
+    cli.add_argument("scope", choices=("issue", "story", "bug", "feature", "epic"))
     cli.add_argument("ref")
     cli.add_argument("--product", required=True)
     args = cli.parse_args(argv)
     try:
         tree = frontier.Tree(args.ref, args.product, boards.load(__file__), include_reopens=True)
-        rows, held = report(tree, args.scope)
+        scope = args.scope
+        if scope in ("story", "bug"):
+            if tree.work[tree.root][0]["kind"] != scope:
+                raise states.Stop(f"Work type does not match dev-{scope}-close. Check the issue type and title.")
+            scope = "issue"
+        rows, held = report(tree, scope)
     except (states.Stop, ValueError) as error:
         cli.error(str(error))
     except (OSError, subprocess.SubprocessError) as error:

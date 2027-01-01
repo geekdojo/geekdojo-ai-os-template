@@ -169,14 +169,12 @@ def find(ref, boards, product=None, *, include_reopens=False):
     native = (issue["issueType"] or {}).get("name", "").casefold()
     label = re.match(r"^\[(Epic|Feature|Story|Bug|Decision)\]", issue["title"].strip(), re.I)
     prefix = label[1].casefold() if label else ""
-    if "bug" in (native, prefix):
-        if {"epic", "feature", "decision"}.intersection((native, prefix)):
-            raise Stop(f"{issue['name']} has conflicting issue type and title. Check the Bug classification.")
-        if issue["children"]:
-            raise Stop(f"{issue['name']} is a Bug. A Bug cannot be a parent. Check its sub-issues.")
-        issue["kind"] = "bug"
-    else:
-        issue["kind"] = native if native == "decision" else prefix or native
+    # Match the board. A generic Task can use a prefix, but two recognized types must agree.
+    if prefix and native in {"epic", "feature", "story", "bug", "decision"} and native != prefix:
+        raise Stop(f"{issue['name']} has conflicting issue type and title. Check the classification.")
+    issue["kind"] = prefix or native
+    if issue["kind"] in ("story", "bug") and issue["children"]:
+        raise Stop(f"{issue['name']} is a {issue['kind']}. A story or bug cannot be a parent. Check its sub-issues.")
     issue["configured"] = bool(board)
     people = [person["login"] for person in issue["assignees"]["nodes"]]
     issue["mine"], issue["others"] = me["login"] in people, [login for login in people if login != me["login"]]
@@ -214,13 +212,13 @@ def moves(places, state):
     return changes
 
 
-def check_bug_parent(child, parent):
-    """Bugs can stand alone or belong to a feature, including one with a generic GitHub type."""
-    if parent["kind"] == "bug":
-        raise Stop(f"{parent['name']} is a Bug. A Bug cannot be a parent.")
-    if child["kind"] == "bug":
-        if parent["kind"] in ("epic", "story", "decision"):
-            raise Stop(f"Check {child['name']}. A Bug belongs under a feature or stands alone.")
+def check_work_parent(child, parent):
+    """A story or bug can stand alone or belong to a feature, including one with a generic GitHub type."""
+    if parent["kind"] in ("story", "bug"):
+        raise Stop(f"{parent['name']} cannot be a parent. Check the issue hierarchy.")
+    if child["kind"] in ("story", "bug"):
+        if parent["kind"] in ("epic", "decision"):
+            raise Stop(f"Check {child['name']}. A story or bug belongs under a feature or stands alone.")
         if parent["children"].count(child["url"].lower()) != 1:
             raise Stop("Parent and child links disagree. Refresh the issue tree.")
 
@@ -241,7 +239,7 @@ def blocker_reason(issue, lookup):
         if not issue["parent_url"]:
             return None
         parent, places = lookup(issue["parent_url"])
-        check_bug_parent(issue, parent)
+        check_work_parent(issue, parent)
         issue = parent
         if issue["state"] != "OPEN":
             return f"Parent {issue['name']} is closed. Check the scope with the owner."
@@ -259,9 +257,11 @@ def check_start(issue, boards, product):
         raise Stop(reason)
 
 
-def claim(ref, boards, product=None):
+def claim(ref, boards, product=None, *, expect=None):
     me, issue, places = find(ref, boards, product)
     name = issue["name"]
+    if expect and issue["kind"] != expect:
+        raise Stop(f"{name} does not match dev-{expect}. Check the issue type and title before claiming.")
     if issue["state"] != "OPEN":
         raise Stop(f"{name} is closed. If the owner wants it done after all, reopen it on GitHub, set it to Backlog "
                    "and claim it again.")
@@ -299,7 +299,7 @@ def claim(ref, boards, product=None):
         viewer, latest, fresh = find(ref, boards, product)
         if (viewer != me or latest["id"] != issue["id"] or latest["state"] != "OPEN"
                 or not latest["mine"] or latest["others"] or latest["parent_url"] != issue["parent_url"]
-                or fresh != places):
+                or latest["kind"] != issue["kind"] or fresh != places):
             raise Stop(f"{name} changed during assignment.")
         check_start(latest, boards, product)
     except Stop as error:
@@ -355,13 +355,16 @@ def main(argv=None):
         one = commands.add_parser(command, help=help_text)
         one.add_argument("issue", help="'#12', 'repo#12', 'OWNER/REPO#12' or a GitHub issue URL")
         one.add_argument("--product", help="product slug from the brain, required for ambiguous references")
-        if command == "set":
+        if command == "claim":
+            one.add_argument("--expect", choices=("story", "bug", "feature", "epic"),
+                             help="require the work type selected by the development skill")
+        else:
             one.add_argument("state", type=named_state, help=", ".join(NAMES.values()))
     args = parser.parse_args(argv)
     try:
         boards = load(__file__)
         if args.command == "claim":
-            message = claim(args.issue, boards, args.product)
+            message = claim(args.issue, boards, args.product, expect=args.expect)
         elif args.command == "set":
             message = put(args.issue, args.state, boards, args.product)
         else:

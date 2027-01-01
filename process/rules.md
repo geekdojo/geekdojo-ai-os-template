@@ -95,14 +95,14 @@ Identify the tested revisions and the acceptance case that failed, or state that
 
 - **An open issue fails its own case during development.** Return the failing example and revision to its builder for correction within the approved scope. If the session is gone, give its handoff to the manager. Avoid duplicate issues.
 - **A previously verified case fails again.** Revisit the original issue. Mark the affected results stale. When another feature caused the regression, notify both managers. Get explicit owner authorization before reopening a closed GitHub issue. Agree who owns the fix before reserving work. Repeat the affected checks on the combined build and update the parent evidence.
-- **No existing issue covers the defect.** Record a finding with the impact, reproduction and proposed owner. Offer [create-bug](../plugins/geekdojo-ai-os/skills/create-bug/SKILL.md) for a separate issue. Get approval before filing or expanding the plan. Batch the retest with related validation when practical.
+- **No existing issue covers the defect.** Record a finding with the impact, reproduction and proposed owner. Offer [dev-bug-create](../plugins/geekdojo-ai-os/skills/dev-bug-create/SKILL.md) for a separate issue. Get approval before filing or expanding the plan. Batch the retest with related validation when practical.
 - **The requirement is unclear.** Show what happened, what the existing decision says and what the owner needs to decide. Keep the finding open until the expected outcome is clear.
 
 A bug uses the same [approval rules](#who-decides), one story slot, dependency checks, CI, independent review and [manual closeout](closeout.md) as a story. Its severity describes the impact. It never bypasses a checkpoint. During a read-only inspection, report proposed actions only.
 
 ## When development ends
 
-Keep the [private development record](records.md) current at each meaningful handoff. `dev-issue` [removes finished review copies](../templates/review.md#retire-a-review-worktree) when the evidence is saved and the workers have released them. Closeout checks again for leftovers. At the end of an issue, feature or epic, tell the owner or manager what remains or that the work is ready for [manual closeout](closeout.md). No plan, merge, state change or automation authorizes running a close skill. A parent closeout explicitly requested by the owner can inspect its children. Preserve work through validation and revisit affected evidence if another feature breaks the result.
+Keep the [private development record](records.md) current at each meaningful handoff. The builder [removes finished review copies](../templates/review.md#retire-a-review-worktree) when the evidence is saved and the workers have released them. Closeout checks again for leftovers. At the end of an issue, feature or epic, tell the owner or manager what remains or that the work is ready for [manual closeout](closeout.md). No plan, merge, state change or automation authorizes running a close skill. A parent closeout explicitly requested by the owner can inspect its children. Preserve work through validation and revisit affected evidence if another feature breaks the result.
 
 ## Record a decision
 

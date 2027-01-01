@@ -131,7 +131,7 @@ class CompanyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate JSON"):
             company.validate(self.root)
         for change in ({"name": company.PLUGIN}, {"name": "../app"}, {"extra": True}, {"skills": []},
-                       {"skills": ["dev-issue"]}, {"skills": ["shift-handoff"] * 2},
+                       {"skills": ["dev-story"]}, {"skills": ["shift-handoff"] * 2},
                        {"skills": ["Bad_Name"]}, {"skills": [{}]}, {"skills": "shift-handoff"}):
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, "company-plugin.json"):
                 save(self.config, {"name": "dispatch-team", "skills": ["shift-handoff"]} | change)

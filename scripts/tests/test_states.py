@@ -127,6 +127,45 @@ class StateTests(unittest.TestCase):
             self.assertEqual(issue["kind"], "bug")
         self.assertFalse(self.sent)
 
+    def test_story_and_bug_must_agree_with_the_board_before_claim(self):
+        for prefix, native in (("Story", "Bug"), ("Bug", "Story"), ("Story", "Feature")):
+            with self.subTest(prefix=prefix, native=native):
+                self.links.update(title=f"[{prefix}] Check totals", issueType={"name": native})
+                self.assertIn("conflicting issue type", self.invoke("claim", URL, success=False))
+                self.assertFalse(self.sent)
+        self.links.update(title="[Story] Show totals", issueType={"name": "Task"})
+        self.assertEqual(states.find("#23", [BOARD], "dispatch")[1]["kind"], "story")
+
+    def test_skill_and_live_issue_must_match_before_assignment(self):
+        for expected, actual in (("story", "Bug"), ("bug", "Story"), ("feature", "Epic"),
+                                 ("epic", "Feature"), ("bug", "Task"), ("story", None)):
+            with self.subTest(expected=expected, actual=actual):
+                self.links.update(issueType={"name": actual} if actual else None)
+                error = self.invoke("claim", URL, "--expect", expected, success=False)
+                self.assertIn(f"does not match dev-{expected}", error)
+                self.assertFalse(self.sent)
+        self.links.update(title="[Story] Show totals", issueType={"name": "Task"})
+        self.assertIn("assigned to me", self.invoke("claim", URL, "--expect", "story"))
+
+    def test_story_with_children_cannot_be_claimed(self):
+        self.links.update(title="[Story] Show totals",
+                          subIssues={"nodes": [{"url": URL[:-2] + "22"}], "totalCount": 1})
+        self.assertIn("cannot be a parent", self.invoke("claim", URL, "--expect", "story", success=False))
+        self.assertFalse(self.sent)
+
+    def test_type_change_during_assignment_prevents_project_move(self):
+        self.links["title"] = "[Story] Show totals"
+        original = states.find
+
+        def reclassify(*args, **kwargs):
+            if self.sent:
+                self.links["title"] = "[Bug] Wrong totals"
+            return original(*args, **kwargs)
+
+        with patch.object(states, "find", reclassify):
+            self.assertIn("changed during assignment", self.invoke("claim", URL, "--expect", "story", success=False))
+        self.assertEqual([q for q, _ in self.sent], [states.ASSIGN])
+
     def test_bug_cannot_override_a_manager_or_decision_or_have_children(self):
         for prefix, kind in (("Bug", "Feature"), ("Bug", "Decision"), ("Epic", "Bug"), ("Decision", "Bug")):
             self.links.update(title=f"[{prefix}] Check totals", issueType={"name": kind})

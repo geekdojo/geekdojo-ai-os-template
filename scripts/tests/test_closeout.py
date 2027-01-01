@@ -80,6 +80,23 @@ class CloseoutTests(unittest.TestCase):
             return err.getvalue()
         return out.getvalue()
 
+    def test_direct_story_and_bug_closeout_require_matching_work(self):
+        for scope in ("story", "bug"):
+            self.assertIn("does not match", self.check(2, scope, "web#21"))
+        self.story["title"] = "[Bug] Show totals"
+        self.assertIn("dev-bug-close", self.check(0, "bug", "web#21"))
+        self.assertIn("dev-story-close", self.check(0, "story", "#24"))
+        self.assertIn("does not match", self.check(2, "story", "web#21"))
+        self.assertIn("does not match", self.check(2, "bug", "#24"))
+
+    def test_parent_inventory_identifies_the_matching_closeout_for_each_typed_child(self):
+        self.story["title"] = "[Bug] Wrong total"
+        report = self.check(0)
+        lines = [line for line in report.splitlines() if line.startswith("REVIEW")]
+        self.assertIn("dev-bug-close", next(line for line in lines if "web#21 " in line))
+        self.assertIn("dev-story-close", next(line for line in lines if "team#24 " in line))
+        self.assertNotIn("dev-", next(line for line in lines if "team#21 " in line))
+
     def test_child_first_across_repos_and_fresh_reads_after_regression(self):
         self.story["state"] = "CLOSED"
         rows = self.check(0).splitlines()

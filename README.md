@@ -128,43 +128,50 @@ Your assistant connects your computer, introduces the product and shows which st
 
 ### Work with several teams on one computer
 
-Open Acme’s storefront in one session and Contoso’s billing app in another. After you [connect each project](process/installations.md#connect), the same `dev-issue` skill uses that team’s brain, GitHub Project and review rules. Each team chooses its own AI OS version and optional company skills.
+Open Acme’s storefront in one session and Contoso’s billing app in another. After you [connect each project](process/installations.md#connect), the same `dev-story` skill uses that team’s brain, GitHub Project and review rules. Each team chooses its own AI OS version and optional company skills.
 
 Use a fresh session for a different team. If two divisions [share an application](process/installations.md#shared-repo), choose which brain to use before starting work. You can [disconnect one team](process/installations.md#disconnect) without deleting its files or changing the others. For clients that require separate access, use separate credentials and filesystem boundaries too.
 
 ## How work moves
 
-| Scope | Define and file | Deliver |
+| Scope | Start | Next step |
 | --- | --- | --- |
 | Team | `os-setup` configures the brain, process and first GitHub Project, once | Check the setup in a fresh session |
 | Brain | `os-view` opens the index or a named page | `os-drift-audit` checks a topic and can repair verified factual errors |
 | Company | `co-strategy` defines customers, goals and priorities. `co-branding` records brand guidelines. | `co-design-system` applies the selected rules and reports design drift. |
 | [Content](process/content.md) | `content-plan` maps the audience, purpose and structure | `content-write` drafts or revises copy. `content-review` independently checks the writing and evidence. |
 | New engineer | `welcome` connects their computer and introduces the product | They pick a free story |
-| Story | `create-story` drafts one GitHub issue with acceptance cases | `dev-issue` proposes a plan and works in the registered application |
-| Bug | [`create-bug`](plugins/geekdojo-ai-os/skills/create-bug/SKILL.md) checks for duplicates and drafts a defect report | `dev-issue` reproduces the failure, fixes it and verifies a regression test |
-| Feature | `create-feature` identifies stories and shared constraints | `dev-feature` coordinates issue sessions and checks the combined result |
-| Epic | `create-epic` breaks a customer goal into useful releases | `dev-epic` coordinates approved feature starts and brings decisions back to you |
+
+### Software Development
+
+Choose the work type, then the step you need. You can start with an existing GitHub issue. Closeout always needs a separate request from the owner.
+
+| Work type | Planning | Development | Closeout |
+| --- | --- | --- | --- |
+| Story | [`dev-story-create`](plugins/geekdojo-ai-os/skills/dev-story-create/SKILL.md) | [`dev-story`](plugins/geekdojo-ai-os/skills/dev-story/SKILL.md) | [`dev-story-close`](plugins/geekdojo-ai-os/skills/dev-story-close/SKILL.md) |
+| Bug | [`dev-bug-create`](plugins/geekdojo-ai-os/skills/dev-bug-create/SKILL.md) | [`dev-bug`](plugins/geekdojo-ai-os/skills/dev-bug/SKILL.md) | [`dev-bug-close`](plugins/geekdojo-ai-os/skills/dev-bug-close/SKILL.md) |
+| Feature | [`dev-feature-create`](plugins/geekdojo-ai-os/skills/dev-feature-create/SKILL.md) | [`dev-feature`](plugins/geekdojo-ai-os/skills/dev-feature/SKILL.md) | [`dev-feature-close`](plugins/geekdojo-ai-os/skills/dev-feature-close/SKILL.md) |
+| Epic | [`dev-epic-create`](plugins/geekdojo-ai-os/skills/dev-epic-create/SKILL.md) | [`dev-epic`](plugins/geekdojo-ai-os/skills/dev-epic/SKILL.md) | [`dev-epic-close`](plugins/geekdojo-ai-os/skills/dev-epic-close/SKILL.md) |
 
 The creation skills record approved [dependencies in GitHub](process/dependencies.md). A blocked feature holds its stories. Planning agents identify the files each story will change and the [shared resources](process/scheduling.md#paths-and-shared-resources) it needs. The scheduler compares those reservations before proposing parallel starts. Two stories can compete for the same API contract even when they change different repositories.
 
-The owner approves filings before they happen. For `dev-issue`, use `#12` in the current product, `dashboard#12`, `OWNER/REPO#12` or a full issue URL. The agent checks the registered repositories before [claiming the story](process/boards.md#show-where-work-stands). At Assist it gives advice only. Each application PR links to its story or bug. To add a product or record a decision, [say so in plain words](process/setup.md#change-your-brain). For a first standalone story, neither a parent nor a custom issue type is needed. If your assistant cannot launch independent sessions, use the [review brief](templates/review.md) in a fresh session.
+The owner approves filings before they happen. For `dev-story` or `dev-bug`, use `#12` in the current product, `dashboard#12`, `OWNER/REPO#12` or a full issue URL. The agent checks the registered repositories before [claiming the story](process/boards.md#show-where-work-stands). At Assist it gives advice only. Each application PR links to its story or bug. To add a product or record a decision, [say so in plain words](process/setup.md#change-your-brain). For a first standalone story, neither a parent nor a custom issue type is needed. If your assistant cannot launch independent sessions, use the [review brief](templates/review.md) in a fresh session.
 
 ### Report a bug
 
-> Use `create-bug` to draft a report for Dispatch. On version 1.4, switch from North to South. The heading changes but the list still shows North’s deliveries. Refreshing the page fixes it. Show me the draft first.
+> Use `dev-bug-create` to draft a report for Dispatch. On version 1.4, switch from North to South. The heading changes but the list still shows North’s deliveries. Refreshing the page fixes it. Show me the draft first.
 
-The assistant checks existing issues, asks about impact and proposes a test that would catch the failure. Review the [report](.github/ISSUE_TEMPLATE/work.md) and its destination before filing. Pass the verified URL to `dev-issue` when you want to start the fix.
+The assistant checks existing issues, asks about impact and proposes a test that would catch the failure. Review the [report](.github/ISSUE_TEMPLATE/work.md) and its destination before filing. Pass the verified URL to `dev-bug` when you want to start the fix.
 
 If a story fails during [combined validation](process/rules.md#when-a-check-fails), the manager sends the failing case back to the original issue. A separate defect becomes a finding for you to review while other checks continue.
 
 ## Close out work when you're ready
 
-A later feature can break a story that passed yesterday. The builder’s worktree stays available through validation. `dev-issue` can remove a finished reviewer’s or verifier’s temporary copy once the worker has released it and the evidence is saved. Closeout checks again for leftovers.
+A later feature can break a story that passed yesterday. The builder’s worktree stays available through validation. The builder can remove a finished reviewer’s or verifier’s temporary copy once the worker has released it and the evidence is saved. Closeout checks again for leftovers.
 
 > Ready to run `dev-epic-close #80` when you are.
 
-Ask for [`dev-issue-close`](plugins/geekdojo-ai-os/skills/dev-issue-close/SKILL.md) for one story or bug, [`dev-feature-close`](plugins/geekdojo-ai-os/skills/dev-feature-close/SKILL.md) for its whole feature or [`dev-epic-close`](plugins/geekdojo-ai-os/skills/dev-epic-close/SKILL.md) for the epic. One request covers the children. The manager checks their current results and the combined behavior before removing eligible worktrees. If a story needs another look, you'll see which check failed and who can pick it up.
+Ask for `dev-story-close` for a story, `dev-bug-close` for a fix, [`dev-feature-close`](plugins/geekdojo-ai-os/skills/dev-feature-close/SKILL.md) for its whole feature or [`dev-epic-close`](plugins/geekdojo-ai-os/skills/dev-epic-close/SKILL.md) for the epic. One request covers the children. The manager checks their current results and the combined behavior before removing eligible worktrees. If a story needs another look, you'll see which check failed and who can pick it up.
 
 [Closeout](process/closeout.md) always waits for you, even at Direct. Acceptance and GitHub issue closure stay separate. Keep plans, reviews and test results in your existing private location or an optional [development records repository](process/records.md).
 

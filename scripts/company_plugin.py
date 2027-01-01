@@ -13,8 +13,9 @@ PLUGIN = "geekdojo-ai-os"
 STARTER = PLUGIN + "-marketplace"
 SKILLS = ("os-setup", "os-update", "os-view", "os-drift-audit", "welcome", "co-strategy", "co-branding",
           "co-design-system", "content-plan", "content-write", "content-review",
-          "create-story", "create-bug", "create-feature", "create-epic",
-          "dev-issue", "dev-feature", "dev-epic", "dev-issue-close", "dev-feature-close", "dev-epic-close")
+          "dev-story-create", "dev-bug-create", "dev-feature-create", "dev-epic-create",
+          "dev-story", "dev-bug", "dev-feature", "dev-epic",
+          "dev-story-close", "dev-bug-close", "dev-feature-close", "dev-epic-close")
 CONFIG = ".ai-os/company-plugin.json"
 CATALOGS = {
     "claude": (".claude-plugin/marketplace.json", f"./plugins/{PLUGIN}"),

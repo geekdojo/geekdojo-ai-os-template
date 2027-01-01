@@ -154,6 +154,7 @@ class DependencyTests(unittest.TestCase):
 
     def test_transitive_and_nested_cycles_are_rejected(self):
         self.parents = {"#22": "#12", "#23": "#13"}
+        self.titles.update({"#12": "[Feature] First", "#13": "[Feature] Second"})
         self.links.update({"#12": ["#24"], "#24": ["#13"]})
         for target, prerequisite in [("#23", "#23"), ("#12", "#22"), ("#22", "#12"), ("#23", "#22")]:
             self.invoke("block", target, prerequisite, "--apply", success=False)
@@ -161,6 +162,7 @@ class DependencyTests(unittest.TestCase):
 
     def test_siblings_with_the_same_parent_can_depend_on_each_other(self):
         self.parents = {"#22": "#12", "#23": "#12", "#12": "#1"}
+        self.titles.update({"#12": "[Feature] Receipts", "#1": "[Epic] Expenses"})
         self.invoke("block", "#23", "#22", "--apply")
         self.assertEqual(self.held, ["#22"])
 

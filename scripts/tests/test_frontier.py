@@ -137,6 +137,10 @@ class FrontierTests(unittest.TestCase):
         self.types[20] = "Bug"
         self.run_cli(error="cannot be a parent")
         self.types.update({20: "Story", 21: "Bug"})
+        self.run_cli(worker(21), ref="#21", error="cannot be a parent")
+        with self.assertRaisesRegex(states.Stop, "cannot be a parent"):
+            states.claim("#21", [self.board], "dispatch")
+        self.types[20] = "Epic"
         self.run_cli(worker(21), ref="#21", error="under a feature")
         with self.assertRaisesRegex(states.Stop, "under a feature"):
             states.claim("#21", [self.board], "dispatch")

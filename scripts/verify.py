@@ -41,7 +41,8 @@ REQUIRED = (
     "templates/work.md", "templates/review.md", "templates/exception.md", "templates/setup-examples.md",
 ) + tuple("process/" + name + ".md" for name in (
     "releasing", "updating", "branding", "content", "drift-audit", "autonomy", "scheduling", "checks", "rules",
-    "installations", "setup", "bootstrap", "company-plugins", "creating-work", "boards", "closeout", "records", "dependencies",
+    "installations", "setup", "bootstrap", "company-plugins", "creating-work", "develop-one", "close-one",
+    "boards", "closeout", "records", "dependencies",
 )) + tuple("scripts/" + name for name in (
     "administrators.py", "installations.py", "session.py", "project_settings.py", "check_projects.py",
     "company_plugin.py", "company_setup.py",

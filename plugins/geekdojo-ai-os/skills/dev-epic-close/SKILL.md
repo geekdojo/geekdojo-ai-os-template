@@ -1,6 +1,6 @@
 ---
 name: dev-epic-close
-description: On explicit owner request, close out an epic by checking its features, stories and cross-feature validation. Leave GitHub closure and acceptance to the owner.
+description: On explicit owner request, close out an epic by checking its features, stories, bug fixes and cross-feature validation. Leave GitHub closure and acceptance to the owner.
 ---
 
 # Close out an epic

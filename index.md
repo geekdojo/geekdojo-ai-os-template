@@ -47,7 +47,7 @@ Add each record below these instructions, before Backlog, using a link beginning
 
 ## Backlog
 
-Use the [work brief](templates/work.md) with `create-story`, `create-bug`, `create-feature` or `create-epic`. Return failures of an existing acceptance case to that issue before proposing a new one. Review the proposed issue and its destination before authorizing that one filing. Use the product’s GitHub Project and live issues for current ownership, priority and state. Keep the reason for it here.
+Use the [work brief](templates/work.md) with `dev-story-create`, `dev-bug-create`, `dev-feature-create` or `dev-epic-create`. Return failures of an existing acceptance case to that issue before proposing a new one. Review the proposed issue and its destination before authorizing that one filing. Use the product’s GitHub Project and live issues for current ownership, priority and state. Keep the reason for it here.
 
 | State | What it says | Who says it |
 | --- | --- | --- |

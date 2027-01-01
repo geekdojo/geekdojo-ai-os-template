@@ -4,7 +4,7 @@ Development and closeout are separate requests at every [autonomy level](autonom
 
 ## Hand back without closing
 
-At the end of development, save the current [private handoff](records.md). Keep the builder’s branch, worktree, review history and evidence available through combined validation. `dev-issue` can [retire finished review and verification copies](../templates/review.md#retire-a-review-worktree) after saving their results. That housekeeping never starts closeout. A completed builder can return its story slot without deleting a worktree. Keep resource reservations while the contributor still uses them. Follow [scheduling](scheduling.md) before starting other work.
+At the end of development, save the current [private handoff](records.md). Keep the builder’s branch, worktree, review history and evidence available through combined validation. Both `dev-story` and `dev-bug` can [retire finished review and verification copies](../templates/review.md#retire-a-review-worktree) after saving their results. That housekeeping never starts closeout. A completed builder can return its story slot without deleting a worktree. Keep resource reservations while the contributor still uses them. Follow [scheduling](scheduling.md) before starting other work.
 
 A child reports to its manager. The manager gives the owner one summary for the requested scope. Follow the [user update rule](rules.md#keep-drafts-out-of-user-updates) in every summary, including a read-only readiness check. Identify unfinished work by issue and remaining action. If the work is ready, offer the matching command once, with the actual reference, and stop. If a check, decision or regression is outstanding, name it and who's responsible instead. A feature may still need cross-feature tests even though all its stories are Built.
 
@@ -14,10 +14,11 @@ If another feature breaks that dashboard tomorrow, keep the earlier results as h
 
 ## Inspect the whole request
 
-Only the owner can request closeout. For a readiness question, use only the read-only parts of the following inspection. The owner can request a single story or bug, a feature or an entire epic. A request for a parent covers **inspection of its children**, including children with prior handoffs. Run the matching command once from the trusted AI OS checkout. Verify the product, tracker, actual targets and authorized scope first.
+Only the owner can request closeout. For a readiness question, use only the read-only parts of the following inspection. The owner can request a single story or bug, a feature or an entire epic. A request for a parent covers **inspection of its children**, including children with prior handoffs. Use `dev-story-close` for a story and `dev-bug-close` for a defect. Both inspect a single issue. Use `dev-feature-close` or `dev-epic-close` for a parent. Run the matching inventory command once from the trusted AI OS checkout. Verify the product, tracker, actual targets and authorized scope first.
 
 ```sh
-python3 scripts/closeout.py issue '#21' --product dispatch
+python3 scripts/closeout.py story '#21' --product dispatch
+python3 scripts/closeout.py bug '#22' --product dispatch
 python3 scripts/closeout.py feature '#42' --product dispatch
 python3 scripts/closeout.py epic '#80' --product dispatch
 ```

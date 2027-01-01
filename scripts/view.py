@@ -22,8 +22,9 @@ from preferences import load as load_preferences
 
 ROOT = Path(__file__).resolve().parents[1]
 HOME = "team/index.html"
-GUIDES = ("rules", "autonomy", "boards", "checks", "drift-audit", "creating-work", "scheduling",
-          "branding", "company-plugins", "content", "installations", "records", "dependencies", "closeout", "updating")
+GUIDES = ("rules", "autonomy", "boards", "checks", "drift-audit", "creating-work", "develop-one", "scheduling",
+          "branding", "company-plugins", "content", "installations", "records", "dependencies",
+          "closeout", "close-one", "updating")
 # Include reusable blank forms. Setup illustrations stay out of DocFX search.
 TEMPLATES = (*BRIEF_TEMPLATES, "decisions/template.md", "templates/exception.md",
              "templates/strategy.md", "templates/branding.md", "templates/plan.md",

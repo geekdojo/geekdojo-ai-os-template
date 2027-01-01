@@ -1,6 +1,6 @@
 ---
 name: co-strategy
-description: Help the company owner define or revise target customers, goals, priorities and tradeoffs across programs and products in the shared AI OS brain. Use os-view to look up an existing strategy and create-epic for a product initiative.
+description: Help the company owner define or revise target customers, goals, priorities and tradeoffs across programs and products in the shared AI OS brain. Use os-view to look up an existing strategy and dev-epic-create for a product initiative.
 ---
 
 # Set company priorities
@@ -29,4 +29,4 @@ Only after the company owner approves the exact strategy and normal brain sync, 
 - Keep prior choices, dates and reasons in the history. Link any superseding decisions both ways. A company priority alone cannot change a product decision. Leave unrelated records intact.
 - Check the links and run `python3 scripts/verify.py --brain` before committing. Report what changed, any open questions and actual sync status. Suggest a fresh session explain the tradeoff and the review trigger using the index alone.
 
-Keep GitHub issues, Project order, assignments, applications, brand profiles and approval settings untouched. Offer `create-epic` separately if the owner wants a product plan. Never file or start work as part of this skill.
+Keep GitHub issues, Project order, assignments, applications, brand profiles and approval settings untouched. Offer `dev-epic-create` separately if the owner wants a product plan. Never file or start work as part of this skill.

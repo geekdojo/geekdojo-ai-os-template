@@ -72,11 +72,12 @@ Choose **Work** to request the development skill for that row. Once an open issu
 
 | Issue | Work | Close |
 | --- | --- | --- |
-| Story or bug | `dev-issue` | `dev-issue-close` |
+| Story | `dev-story` | `dev-story-close` |
+| Bug | `dev-bug` | `dev-bug-close` |
 | Feature | `dev-feature` | `dev-feature-close` |
 | Epic | `dev-epic` | `dev-epic-close` |
 
-If there’s no button, check the issue type and Project status. For repositories without issue types, keep the [title prefix](creating-work.md) such as `[Feature]`. Use `[Bug]` when reporting a defect with the general work form.
+If there’s no button, check the issue type and Project status. A [recognized type and title prefix](develop-one.md#check-the-work-type) must agree. For repositories without issue types, keep the [title prefix](creating-work.md) such as `[Feature]`. Use `[Bug]` when reporting a defect with the general work form.
 
 The pane checks the board again when you press **Work** or **Close**. If that check takes ten seconds or the action changes, the refresh continues and the request expires. Read the updated row and choose again. **Retry** never repeats a Work or Close request. The skill receives the full issue reference and product. The usual repository, dependency and approval checks still apply. With a text snapshot, ask for the skill directly.
 
@@ -97,11 +98,11 @@ In Assist or when a human owns implementation, leave work unclaimed and give adv
 Use `#12` for the product's default issue repository, `dashboard#12` for a specific repository, or `example/dashboard#12` if two owners use the same name. A full GitHub issue URL works too. Quote the reference so the shell passes the `#` to the command. For example, these two commands refer to the same Dispatch story.
 
 ```sh
-python3 scripts/states.py claim '#12' --product dispatch
+python3 scripts/states.py claim '#12' --product dispatch --expect story
 python3 scripts/states.py set 'example/team-ai-os#12' Built --product dispatch
 ```
 
-Pass the active product's slug for a bare number. Omit `--product` only when there is a single match. If two products use the same repository, select the product whose board should change. The command checks the indexed brief and GitHub's actual issue identity before assigning anyone or changing a card. If the issue is ambiguous, has moved, or belongs to an unregistered repository, stop and check with the owner. Never infer the implementation repository from an issue reference.
+When claiming for a development skill, pass its work type with `--expect` (`story`, `bug`, `feature` or `epic`). A mismatch stops the claim before assignment. Pass the active product's slug for a bare number. Omit `--product` only when there is a single match. If two products use the same repository, select the product whose board should change. The command checks the indexed brief and GitHub's actual issue identity before assigning anyone or changing a card. If the issue is ambiguous, has moved, or belongs to an unregistered repository, stop and check with the owner. Never infer the implementation repository from an issue reference.
 
 - **Check readiness before you claim.** Use the [live work queue](scheduling.md) and confirm the worker reservation. `claim` checks native dependencies, ancestor holds and decisions before assignment and checks them again before moving the card. `claim` assigns the issue to the signed-in account and moves it to In progress. It changes nothing when the issue is closed, assigned to someone else or already past Backlog. Then stop and say so. One person's chats all use the same account, so go on only if the owner or the person it is assigned to tells you here to resume it.
 - **Without a board** only `claim` and `set` to Backlog work, because they change whose name is on the issue. Say every other change on the issue in one line.
