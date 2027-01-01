@@ -17,7 +17,8 @@ If another feature breaks that dashboard tomorrow, keep the earlier results as h
 Only the owner can request closeout. For a readiness question, use only the read-only parts of the following inspection. The owner can request a single story or bug, a feature or an entire epic. A request for a parent covers **inspection of its children**, including children with prior handoffs. Use `dev-story-close` for a story and `dev-bug-close` for a defect. Both inspect a single issue. Use `dev-feature-close` or `dev-epic-close` for a parent. Run the matching inventory command once from the trusted AI OS checkout. Verify the product, tracker, actual targets and authorized scope first.
 
 ```sh
-python3 scripts/closeout.py issue '#21' --product dispatch
+python3 scripts/closeout.py story '#21' --product dispatch
+python3 scripts/closeout.py bug '#22' --product dispatch
 python3 scripts/closeout.py feature '#42' --product dispatch
 python3 scripts/closeout.py epic '#80' --product dispatch
 ```

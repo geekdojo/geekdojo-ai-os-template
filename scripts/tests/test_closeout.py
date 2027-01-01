@@ -80,6 +80,15 @@ class CloseoutTests(unittest.TestCase):
             return err.getvalue()
         return out.getvalue()
 
+    def test_direct_story_and_bug_closeout_require_matching_work(self):
+        for scope in ("story", "bug"):
+            self.assertIn("does not match", self.check(2, scope, "web#21"))
+        self.story["title"] = "[Bug] Show totals"
+        self.assertIn("dev-bug-close", self.check(0, "bug", "web#21"))
+        self.assertIn("dev-story-close", self.check(0, "story", "#24"))
+        self.assertIn("does not match", self.check(2, "story", "web#21"))
+        self.assertIn("does not match", self.check(2, "bug", "#24"))
+
     def test_parent_inventory_identifies_the_matching_closeout_for_each_typed_child(self):
         self.story["title"] = "[Bug] Wrong total"
         report = self.check(0)

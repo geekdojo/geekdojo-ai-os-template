@@ -7,7 +7,7 @@ import sys
 
 sys.dont_write_bytecode = True
 from boards import graphql, load, refusal
-from states import FIRST, MOVE, PARTLY, Stop, check_bug_parent, find, moves
+from states import FIRST, MOVE, PARTLY, Stop, check_work_parent, find, moves
 
 ADD = """mutation($issue: ID!, $blocker: ID!) {
   addBlockedBy(input: {issueId: $issue, blockingIssueId: $blocker}) { clientMutationId } }"""
@@ -27,7 +27,7 @@ def check_cycles(roots, get_issue):
         if phase == "start":
             needs = [(other, "finish") for other in issue["blockers"]]
             if issue["parent_url"]:
-                check_bug_parent(issue, get_issue(issue["parent_url"]))
+                check_work_parent(issue, get_issue(issue["parent_url"]))
                 needs.append((issue["parent_url"], "start"))
         else:
             needs = [(url, "start"), *((child, "finish") for child in issue["children"])]
